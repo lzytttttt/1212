@@ -1,0 +1,107 @@
+@media (min-width: 1000px) and (max-height: 820px) {
+  .mast { min-height: 58px; margin-bottom: 12px; }
+  body:not(.at-title) .shell { max-width: min(1250px, max(960px, 140vh)); }
+  .live-head h1 { font-size: 21px; }
+  .console { padding: 8px 0; }
+  .monitor-foot { min-height: 24px; }
+  .control-card small { font-size: 9px; }
+}
+@media (max-width: 850px) {
+  .mast-meta { display: none; }
+  .console { grid-template-columns: 1fr; gap: 9px; }
+  .reel { grid-template-columns: 1fr; gap: 4px; }
+  .reel canvas { aspect-ratio: 2.8; }
+  .reel span { padding: 3px; }
+  .reel small, .reel b { display: inline; }
+  .reel b { margin-left: 4px; font-size: 12px; }
+  .mast { min-height: 62px; margin-bottom: 13px; }
+  .bubble { max-width: 120px; }
+  .capture { top: 5px; }
+  .section-line { margin-bottom: 5px; }
+  .unit-group, .skill-group { min-width: 0; }
+}
+@media (max-width: 590px) {
+  .shell { width: calc(100% - 18px); }
+  .mast { gap: 5px; }
+  .brand { gap: 6px; }
+  .brand strong { font-size: 16px; }
+  .brand small { font-size: 7px; }
+  .tvmark { width: 26px; height: 23px; }
+  .mast button, .transport button { font-size: 10px; padding: 5px 6px; }
+  .mast nav { gap: 3px; }
+  .monitor-bar, .monitor-foot { padding: 4px 7px; min-height: 24px; font-size: 8px; }
+  .at-title .frame > canvas { height: 260px; object-fit: cover; object-position: 61% center; }
+  .at-title .cover-copy h1 { font-size: 43px; }
+  .cover-copy p { font-size: 11px; }
+  .start { font-size: 13px; margin-top: 14px; }
+  .at-title .frame { overflow: hidden; }
+  .reel-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .reel { grid-template-columns: 40% 1fr; gap: 4px; }
+  .reel canvas { aspect-ratio: 1.65; }
+  .reel small, .reel b { display: block; }
+  .reel b { margin-left: 0; }
+  .reels { margin: 11px 0; }
+  .live-head { align-items: end; margin-bottom: 7px; }
+  .live-head small { font-size: 8px; }
+  .live-head h1 { font-size: 16px; line-height: 1.35; }
+  .money { display: grid; grid-template-columns: auto auto; gap: 0 4px; }
+  .money span { font-size: 10px; }
+  .money b { font-size: 18px; }
+  .money em { grid-column: 1 / 3; text-align: right; }
+  .cmd .headshot { padding: 1px; }
+  .headshot canvas { width: 24px; height: 24px; }
+  .headshot b { display: none; }
+  .cmd { top: 24px; gap: 2px; }
+  .cmd .bubble { font-size: 9px; max-width: 100px; padding: 1px 3px; }
+  .capture { font-size: 8px; padding: 2px 4px; }
+  .cam-mark { font-size: 8px; right: 5px; top: 5px; }
+  .hud { gap: 6px; padding: 5px 0; }
+  .base { flex: 1; gap: 4px; font-size: 10px; }
+  .base .gauge { width: 45px; }
+  .transport { width: 100%; justify-content: flex-end; }
+  .unit-grid { grid-template-columns: repeat(3, 1fr); }
+  .control-card { min-height: 52px; padding: 4px; }
+  .unit-grid .control-card { padding-right: 9px; }
+  .unit-grid .control-card canvas { float: left; width: 28px; height: 26px; margin: 9px 2px 0 0; }
+  .control-card b { font-size: 11px; }
+  .unit-grid .control-card small { display: none; }
+  .skill-card small { font-size: 9px; }
+  .reels .section-line h2, .section-line h2 { font-size: 13px; }
+  .conversation { position: relative; transform: none; left: 0; bottom: 0; width: 100%; padding: 8px; gap: 7px; flex-wrap: wrap; }
+  .character canvas { width: 49px; height: 49px; }
+  .dialog-copy p { font-size: 12px; }
+  .dialog-copy small { font-size: 8px; }
+  .dialog-actions { width: 100%; flex-direction: row; justify-content: flex-end; }
+  .warning { font-size: 10px; }
+  .warning b { font-size: 13px; }
+  .telegram-bar { top: 52px; gap: 4px; padding: 3px 5px; max-width: 96%; }
+  .telegram-bar .tg-text { font-size: 9px; line-height: 1.3; }
+  .telegram-bar button.tg-choice { font-size: 9px; padding: 2px 4px; }
+  .title-actions { gap: 6px; }
+  .title-save, .title-unlock { font-size: 8px; }
+  .sheet #upgradeCards { grid-template-columns: 1fr; }
+  .sheet h2 { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker span { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
+@media (min-width: 851px) {
+  body:not(.at-title) .shell {
+    width: min(calc(100% - 48px), 1250px);
+    max-width: max(885px, calc(234.78vh - 690px));
+    padding-bottom: 6px;
+  }
+  body:not(.at-title) .mast { min-height: 49px; margin-bottom: 7px; }
+  .live-head { margin-bottom: 7px; }
+  .live-head small { font-size: 9px; }
+  .live-head h1 { font-size: clamp(17px, 1.7vw, 23px); line-height: 1.3; }
+  body:not(.at-title) .monitor-bar { min-height: 23px; padding-block: 3px; }
+  body:not(.at-title) .monitor-foot { min-height: 21px; padding-block: 2px; }
+  .hud { padding: 5px 0; }
+  .transport button { padding-block: 3px; min-height: 26px; }
+  .console { padding: 8px 0; }
+  .console .section-line { margin-bottom: 4px; }
+  .console .section-line h2 { font-size: 13px; }
+  .console .control-card { padding-top: 3px; padding-bottom: 4px; }
+}

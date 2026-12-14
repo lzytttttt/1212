@@ -1,0 +1,16 @@
+:root {
+  color-scheme: dark;
+  --page: #131c20;
+  --base: #1c282c;
+  --panel: #202e32;
+  --line: #405054;
+  --ghost: #a9b8b5;
+  --ivory: #f2eddc;
+  --amber: #f0c989;
+  --orange: #ff9767;
+  --mint: #99c7ad;
+  --rose: #d69789;
+  --mono: ui-monospace, Consolas, 'Liberation Mono', monospace;
+  --sans: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --serif: 'Songti SC', SimSun, 'Noto Serif CJK SC', serif;
+}

@@ -1,0 +1,315 @@
+import type { PortraitId } from '../art/portraitPainter';
+
+/**
+ * 全项目数据契约。
+ * 兵种、关卡、战中演出、急电事件、技能与政策卡必须严格实现本文件接口，
+ * 引擎主循环不得硬编码具体关卡分支（docs/v0.1/04_EXTENSIBILITY_DATA_SCHEMAS.md）。
+ */
+
+export type Team = 'player' | 'enemy';
+
+/** 公路三车道偏好：重型载具固定中道 */
+export type LanePreference = 'upper' | 'center' | 'lower' | 'any';
+
+/** 护甲类型决定克制系数与掩体规则 */
+export type ArmorClass = 'light' | 'shield' | 'heavy' | 'boss';
+
+/** 战术职能：软克制矩阵的键 */
+export type UnitRole = 'infantry' | 'suppression' | 'shield' | 'assault' | 'artillery' | 'armor' | 'command' | 'boss';
+
+export interface UnitStats {
+  hp: number;
+  dmg: number;
+  range: number;
+  speed: number;
+  /** 两次开火之间的秒数 */
+  fireRate: number;
+  splash: number;
+  armorClass: ArmorClass;
+}
+
+export interface UnitTraits {
+  /** 伞降进场（第1空输特战旅） */
+  airdrop?: boolean;
+  /** 抛物线弹道，无视掩体减伤 */
+  mortarArc?: boolean;
+  /** 命中附带减速 / 降低敌方攻速的秒数 */
+  slowOnHit?: number;
+  /** 指挥光环：攻速与移速加成 */
+  aura?: { range: number; atkMult: number; spdMult: number };
+  leavesTrackDecal?: boolean;
+  leavesWreckDecal?: boolean;
+  /** 血量低于该比例时进入二阶段（红温） */
+  enrageAt?: number;
+  enrageDmgMult?: number;
+  enrageFireRateMult?: number;
+  /** 防爆盾正面减伤（0~1），迫击炮无视 */
+  coverReduction?: number;
+  /** 无视掩体减伤 */
+  ignoresCover?: boolean;
+}
+
+export interface UnitDef {
+  id: string;
+  name: string;
+  team: Team;
+  cost?: number;
+  cooldown?: number;
+  maxActive?: number;
+  lane: LanePreference;
+  role: UnitRole;
+  stats: UnitStats;
+  traits?: UnitTraits;
+  /** 对特定职能的伤害倍率（软克制闭环） */
+  counters?: Partial<Record<UnitRole, number>>;
+  spriteKey: string;
+  shouts?: string[];
+  reward?: number;
+  isTank?: boolean;
+  isMortar?: boolean;
+  isHero?: boolean;
+  isBoss?: boolean;
+  isJang?: boolean;
+  description?: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* 声明式导演时间轴                                                     */
+/* ------------------------------------------------------------------ */
+
+export type DirectorAction =
+  | { type: 'letterbox'; active: boolean }
+  | { type: 'slowmo'; scale: number; duration: number }
+  | { type: 'subtitle'; speaker: string; text: string; duration: number }
+  | { type: 'portraitBubble'; side: 'left' | 'right'; text: string }
+  | { type: 'spawnFlare'; x: number; y?: number; color: string }
+  | { type: 'breakBarricade'; side: 'left' | 'right' }
+  | {
+      type: 'artilleryWarning';
+      xs: number[];
+      delay: number;
+      stagger?: number;
+      dmg: number;
+      team: Team;
+      y?: number;
+      splash?: number;
+      bigCrater?: boolean;
+    }
+  | { type: 'spawnUnit'; unitId: string; x?: number; count?: number }
+  | { type: 'shake'; intensity: number }
+  | { type: 'explosion'; x: number; y: number; count?: number }
+  | {
+      type: 'cutIn';
+      side: 'left' | 'right';
+      portrait: PortraitId;
+      title: string;
+      text: string;
+      duration?: number;
+      phone?: boolean;
+    }
+  | { type: 'bossWarning'; text: string }
+  | { type: 'bossEnrage' }
+  | { type: 'ministerEscape' }
+  | { type: 'toast'; text: string }
+  | { type: 'speak'; side: 'left' | 'right'; text: string }
+  | { type: 'papers'; x: number; y: number; count: number }
+  | { type: 'enemyFireSlow'; seconds: number };
+
+export interface ScriptedEventDef {
+  id: string;
+  trigger:
+    | { kind: 'time'; seconds: number }
+    | { kind: 'enemyBaseHpRatio'; ratio: number; fallbackSeconds?: number }
+    | { kind: 'bossHpRatio'; bossId: string; ratio: number; fallbackSeconds?: number };
+  once: boolean;
+  timeline: Array<{ at: number; action: DirectorAction }>;
+}
+
+/* ------------------------------------------------------------------ */
+/* 关卡                                                                */
+/* ------------------------------------------------------------------ */
+
+export interface WaveDef {
+  fromSec: number;
+  interval: number;
+  pool: string[];
+}
+
+export interface DialogueLine {
+  speaker: string;
+  portrait: PortraitId;
+  tag: string;
+  text: string;
+}
+
+export interface StageObjective {
+  name: string;
+  spriteKey: string;
+  incomeBonus: number;
+  cdSpeedBonus: number;
+}
+
+export interface CoverZone {
+  x: number;
+  w: number;
+}
+
+export interface StageDef {
+  id: string;
+  order: number;
+  title: string;
+  sceneName: string;
+  clock: string;
+  paletteIndex: number;
+  /** assault：摧毁敌方基地；defend：死守若干秒 */
+  mode: 'assault' | 'defend';
+  surviveSeconds?: number;
+  playerBaseName: string;
+  playerBaseHp: number;
+  enemyBase: { name: string; hp: number };
+  bossPortrait: PortraitId;
+  bossLabel: string;
+  bossQuotes: string[];
+  objective: StageObjective;
+  /** 上车道掩体区（敌方迫击炮无视） */
+  coverZones: CoverZone[];
+  waves: WaveDef[];
+  introDialogue: DialogueLine[];
+  scriptedEvents: ScriptedEventDef[];
+  telegramPool: string[];
+  /** 二周目防守关：开局基地前已有少量守军 */
+  startingUnits?: Array<{ unitId: string; x?: number }>;
+}
+
+/* ------------------------------------------------------------------ */
+/* 战斗中急电抉择                                                       */
+/* ------------------------------------------------------------------ */
+
+export interface TelegramEffect {
+  resource?: number;
+  baseHealRatio?: number;
+  resetUnitCooldowns?: boolean;
+  enemyAttackSlow?: { seconds: number; mult: number };
+  /** 乘算到刷兵间隔：0.85 表示敌军增援加快 15% */
+  enemySpawnRate?: number;
+  incomePenalty?: { seconds: number; mult: number };
+  delayedBudget?: { seconds: number; amount: number };
+  airdrops?: Array<{ unitId: string; count: number }>;
+  bossEnrage?: boolean;
+  loyalCheer?: { seconds: number; atkMult: number; healRatio: number };
+  paperBurst?: boolean;
+  toast?: string;
+  sfx?: 'cheer' | 'telegram' | 'phoneRing' | 'warning';
+}
+
+export interface TelegramChoiceDef {
+  key: 'A' | 'B';
+  label: string;
+  cost?: number;
+  effects: TelegramEffect[];
+}
+
+export interface TelegramEventDef {
+  id: string;
+  title: string;
+  text: string;
+  choices: [TelegramChoiceDef, TelegramChoiceDef];
+}
+
+/* ------------------------------------------------------------------ */
+/* 指挥官技能                                                          */
+/* ------------------------------------------------------------------ */
+
+interface SkillBase {
+  id: 'q' | 'w' | 'e' | 'r';
+  key: string;
+  name: string;
+  desc: string;
+  cooldown: number;
+  cutIn?: {
+    side: 'left' | 'right';
+    portrait: PortraitId;
+    title: string;
+    text: string;
+    duration?: number;
+    phone?: boolean;
+  };
+  shout?: string;
+}
+
+export type SkillDef =
+  | (SkillBase & {
+      id: 'q';
+      effect: 'phoneStun';
+      params: { stun: number; bossStunRatio: number; money: number; waveSeconds: number };
+    })
+  | (SkillBase & {
+      id: 'w';
+      effect: 'loyalCheer';
+      params: { duration: number; atkMult: number; healRatio: number; salute: number; banner: number };
+    })
+  | (SkillBase & {
+      id: 'e';
+      effect: 'subpoena';
+      params: {
+        damage: number;
+        radius: number;
+        knockback: number;
+        bossKnockback: number;
+        spotlight: number;
+        enemySlow: number;
+      };
+    })
+  | (SkillBase & {
+      id: 'r';
+      effect: 'whiteHorse';
+      params: {
+        convoy: number;
+        units: string[];
+        strikes: {
+          count: number;
+          startRatio: number;
+          stepX: number;
+          y: number;
+          laneJitter: number;
+          delay: number;
+          delayStep: number;
+          dmg: number;
+          splash: number;
+        };
+      };
+    });
+
+export type SkillId = SkillDef['id'];
+
+/* ------------------------------------------------------------------ */
+/* 战间政策强化                                                         */
+/* ------------------------------------------------------------------ */
+
+export interface BonusState {
+  heroCostReduce: number;
+  heroAuraBonus: number;
+  skillCdMult: number;
+  captureSpeedMult: number;
+  airborneCostReduce: number;
+  airborneHpMult: number;
+  qCdReduce: number;
+  qStunBonus: number;
+  qMoneyBonus: number;
+  incomeMult: number;
+  cdMult: number;
+  enemySlowMult: number;
+  eliteDmgMult: number;
+  tankHpMult: number;
+  rCdReduce: number;
+}
+
+export interface PolicyDef {
+  id: string;
+  title: string;
+  desc: string;
+  apply: (bonus: BonusState) => void;
+}
+
+/** 战役阵营（正传 / 二周目首都警备司令部视角） */
+export type CampaignMode = 'coup' | 'defense';

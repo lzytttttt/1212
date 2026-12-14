@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#182326">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='16' height='16' fill='%231c282c'/%3E%3Crect x='2' y='4' width='12' height='8' fill='%23f0c989'/%3E%3Crect x='5' y='6' width='6' height='4' fill='%23384a4d'/%3E%3C/svg%3E">
+  <title>1979：汉城冬夜 · v0.1</title>
+</head>
+<body class="at-title">
+  <div id="crtOverlay" class="crt-overlay hidden"></div>
+  <div class="shell">
+    <header class="mast">
+      <div class="brand">
+        <i class="tvmark" aria-hidden="true"><i></i></i>
+        <div><strong>第五共和国</strong><small>THE FIFTH REPUBLIC</small></div>
+      </div>
+      <div class="mast-meta">SEOUL <i></i> WINTER 1979</div>
+      <nav aria-label="显示与声音">
+        <button id="crtBtn">CRT:关</button>
+        <button id="audioBtn">音效/BGM:开</button>
+        <button id="manualBtn">操作说明</button>
+      </nav>
+    </header>
+
+    <section class="live-head in-game">
+      <div>
+        <small>战役进行中　/　CAMPAIGN</small>
+        <h1 id="stageLabel">第一关：汉南洞官邸之夜</h1>
+      </div>
+      <div class="money">
+        <span>政治资金</span>
+        <b id="resourceText">140</b>
+        <em id="incomeText">(+15/s)</em>
+      </div>
+    </section>
+
+    <main>
+      <div class="monitor">
+        <div class="monitor-bar">
+          <span><i></i><b id="monitorLabel">战役片库</b></span>
+          <span id="monitorCode">ARCHIVE MONITOR　/　CH 05</span>
+        </div>
+
+        <div class="frame">
+          <canvas id="gameCanvas" width="540" height="230" role="img" aria-label="冬夜横向像素战场"></canvas>
+
+          <div id="titleModal">
+            <div class="cover-copy">
+              <span class="cover-date">1979 · 12 · 12</span>
+              <h1>汉城冬夜</h1>
+              <p>第五共和国全明星像素推线战记</p>
+              <div class="title-actions">
+                <button class="start" id="startCampaignBtn">开始战役 <span aria-hidden="true">▶</span></button>
+                <button class="start secondary-start hidden" id="reverseModeBtn">二周目 · 守夜人 <span aria-hidden="true">▶</span></button>
+              </div>
+              <p class="title-save" id="titleSaveLine">尚未建立战役档案</p>
+              <p class="title-unlock" id="reverseUnlockHint">通关正传四关后解锁「首都警备司令部视角」</p>
+            </div>
+          </div>
+
+          <div class="cam-mark" aria-hidden="true"><i></i> CAM <span id="camN">01</span></div>
+
+          <div class="capture in-game">
+            <span id="capturePointName">汉南洞岗哨电话亭</span>
+            <b id="captureOwnerText">争夺中</b>
+            <div class="gauge"><i id="captureBar" class="owner-neutral" style="width:50%"></i></div>
+          </div>
+
+          <div id="hudLeftCmd" class="cmd left in-game">
+            <div class="headshot"><canvas id="hudPortraitLeft" width="56" height="56"></canvas><b id="hudLeftName">全斗焕</b></div>
+            <div class="bubble" id="leftSpeechBubble"></div>
+          </div>
+          <div id="hudRightCmd" class="cmd right in-game">
+            <div class="bubble" id="rightSpeechBubble"></div>
+            <div class="headshot"><canvas id="hudPortraitRight" width="56" height="56"></canvas><b id="hudRightName">郑昇和</b></div>
+          </div>
+
+          <div id="warningOverlay" class="warning hidden"><b>⚠ WARNING</b><div id="warningBossText"></div></div>
+          <div id="toastBox" class="toast" role="status"></div>
+
+          <div id="telegramBar" class="telegram-bar hidden" role="status" aria-live="polite">
+            <span class="tg-tag">急电</span>
+            <div class="tg-body"><b id="tgTitle" class="tg-title"></b><span id="tgText" class="tg-text"></span></div>
+            <span id="tgCd" class="tg-cd">10s</span>
+            <div id="tgChoices" class="tg-choices"></div>
+          </div>
+
+          <div id="dialogueModal" class="conversation hidden">
+            <div class="character"><canvas id="portraitCanvas" width="56" height="56"></canvas></div>
+            <div class="dialog-copy">
+              <small id="dialogueStageTag"></small>
+              <h2 id="speakerName"></h2>
+              <p id="dialogueText"></p>
+            </div>
+            <div class="dialog-actions">
+              <button id="nextDialogueBtn" class="accent">继续 ▶</button>
+              <button id="skipDialogueBtn">跳过剧情</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="monitor-foot">
+          <b id="sceneCaption">汉南洞</b>
+          <div class="timecode" id="shotTime">19:00</div>
+          <span id="holdClock" class="hold-clock hidden">坚守 <b id="holdClockText">02:00</b></span>
+          <span class="vu" aria-hidden="true">▂▃▄▅▆▇</span>
+        </div>
+      </div>
+
+      <section class="reels title-only">
+        <div class="section-line"><h2>战役选景</h2><small>SCENE INDEX　/　04</small></div>
+        <div class="reel-grid" id="reels"></div>
+      </section>
+
+      <div class="hud in-game">
+        <div class="base"><span id="playerBaseName">保安司阵地</span><div class="gauge"><i id="playerBaseBar"></i></div></div>
+        <div class="base other"><span id="enemyBaseName">总长官邸</span><div class="gauge"><i id="enemyBaseBar"></i></div></div>
+        <div class="transport">
+          <button id="stanceBtn">姿态: 全军冲锋</button>
+          <button id="speedBtn">1x</button>
+          <button id="pauseBtn">暂停</button>
+        </div>
+      </div>
+
+      <footer class="in-game">
+        <div class="console">
+          <div class="unit-group">
+            <div class="section-line"><h2>派遣单位</h2><small>1 — 6</small></div>
+            <div class="unit-grid" id="unitGrid"></div>
+          </div>
+
+          <div class="skill-group">
+            <div class="section-line"><h2>指挥技能</h2><small>Q W E R</small></div>
+            <div class="skill-grid" id="skillGrid"></div>
+          </div>
+        </div>
+      </footer>
+
+      <div class="ticker">
+        <b>汉城快报</b>
+        <div><span>【1979.12.12 汉城急电】全斗焕少将额头反光亮度再创新高，景福宫30警备团表示无需开灯 ★ 国防部长卢载铉正在国防部后院练习百米冲刺 ★ 卢泰愚致电：老全，白马部队已越过汉江大桥，记得留碗热汤 ★ 张泰玩怒拍桌子：你们这群叛徒，我要开坦克把你们送上天！ ★ 许三守正在西冰库大酒店准备热茶 ★ 特战司令部金五郎少校誓死守卫郑柄宙司令官 ★</span></div>
+      </div>
+    </main>
+  </div>
+
+  <div id="upgradeModal" class="overlay hidden" role="dialog" aria-labelledby="upgradeTitle">
+    <section class="sheet">
+      <small>STAGE CLEAR</small>
+      <h2 id="upgradeTitle">选择下一关的强化</h2>
+      <div id="upgradeCards"></div>
+    </section>
+  </div>
+
+  <div id="newspaperModal" class="overlay hidden" role="dialog" aria-labelledby="newsHeadline">
+    <article class="newspaper-paper">
+      <header>
+        <div><small>号外　 EXTRA EDITION</small><h2>汉城号外</h2></div>
+        <div>1979年12月13日 星期四<br><span id="newsWeather"></span></div>
+      </header>
+      <div class="news-image"><canvas id="newsScene" width="540" height="105" aria-hidden="true"></canvas></div>
+      <h3 id="newsHeadline"></h3>
+      <div class="news-stats">
+        <div>战役耗时<b id="statTime"></b></div>
+        <div>我军战损 / 歼敌<b id="statLosses"></b></div>
+        <div>历史评级<b id="statRank"></b></div>
+      </div>
+      <p id="newsSummary"></p>
+      <div class="paper-actions">
+        <button id="retryStageBtn" class="hidden">重玩本关</button>
+        <button id="playAgainBtn">重返 1979</button>
+        <button id="backToTitleBtn">返回片库</button>
+      </div>
+    </article>
+  </div>
+
+  <dialog id="manual">
+    <section class="sheet">
+      <small>FIELD MANUAL　/　1979</small>
+      <h2>操作说明</h2>
+      <p>从汉南洞开始，依次完成四关推线战役。片库里的四幅场景可点击预览。</p>
+      <dl>
+        <dt>1 到 6</dt><dd>招募栏位对应的单位，同时只能有一辆英雄指挥车。</dd>
+        <dt>Q W E R</dt><dd>依次发动「喂？司令官吗」「忠！诚！」「西冰库传票」「白马越界增援」。</dd>
+        <dt>Z / X / C</dt><dd>切换三段式战术姿态：全军冲锋、路障固守、掩护后撤。</dd>
+        <dt>A / B</dt><dd>急电抉择弹出时快速二选一，10 秒内不强制暂停。</dd>
+        <dt>空格</dt><dd>暂停或继续。点击速度按钮切换一倍或二倍速。</dd>
+        <dt>二周目</dt><dd>通关正传后解锁「首都警备司令部视角」，扮演张泰玩与郑柄宙死守汉城。</dd>
+      </dl>
+      <div class="section-line codex-head"><h2>角色像素图鉴</h2><small>CODEX · 56×56</small></div>
+      <div id="codexStrip" class="codex-strip"></div>
+      <button id="manualClose" class="accent">返回</button>
+    </section>
+  </dialog>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

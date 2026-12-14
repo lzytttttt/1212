@@ -1,0 +1,3185 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#182326"><title>1979：汉城冬夜 V4 · 剧情演出与美术精修版</title>
+<style>
+:root {
+  color-scheme:dark;
+  --page:#131c20;
+  --base:#1c282c;
+  --panel:#202e32;
+  --line:#405054;
+  --ghost:#a9b8b5;
+  --ivory:#f2eddc;
+  --amber:#f0c989;
+  --orange:#ff9767;
+  --mint:#99c7ad;
+  --rose:#d69789;
+  --mono:ui-monospace,Consolas,'Liberation Mono',monospace;
+  --sans:'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;
+  --serif:'Songti SC',SimSun,'Noto Serif CJK SC',serif
+}
+* {
+  box-sizing:border-box
+}
+body {
+  margin:0;
+  background:radial-gradient(ellipse at 30% 0,#273438,transparent 62%),var(--page);
+  min-height:100vh;
+  color:var(--ivory);
+  font:15px/1.5 var(--sans)
+}
+button {
+  color:inherit;
+  background:#243136;
+  border:1px solid #4d5b5c;
+  border-radius:3px;
+  font:inherit;
+  cursor:pointer;
+  touch-action:manipulation
+}
+button:hover:enabled {
+  border-color:var(--amber);
+  filter:brightness(1.08)
+}
+button:focus-visible {
+  outline:3px solid var(--amber);
+  outline-offset:3px
+}
+button:active:enabled {
+  transform:translateY(1px)
+}
+button:disabled {
+  opacity:.55;
+  cursor:default
+}
+button.accent,.start {
+  background:var(--orange);
+  border-color:var(--orange);
+  color:#272821;
+  font-weight:800
+}
+canvas {
+  image-rendering:pixelated;
+  display:block
+}
+h1,h2,h3,p,dl,dd {
+  margin:0
+}
+.hidden {
+  display:none!important
+}
+.shell {
+  width:min(100% - clamp(24px,7vw,116px),1250px);
+  margin:auto;
+  padding:0 0 22px
+}
+.mast,.mast nav,.brand,.monitor-bar,.monitor-foot,.section-line,.live-head,.transport,.hud,.money,.base,.ticker,.dialog-actions,.paper-actions {
+  display:flex;
+  align-items:center
+}
+.mast {
+  min-height:75px;
+  border-bottom:1px solid var(--line);
+  gap:18px;
+  margin-bottom:20px
+}
+.brand {
+  gap:11px
+}
+.brand strong {
+  display:block;
+  font-size:22px;
+  letter-spacing:.07em;
+  font-weight:900;
+  line-height:1.25
+}
+.brand small,.section-line small,.monitor-bar,.monitor-foot,.mast-meta,.live-head small,.money em,.sheet>small,.cover-date,.cam-mark,.dialog-copy small,.newspaper-paper small {
+  font-family:var(--mono);
+  letter-spacing:.12em
+}
+.brand small {
+  display:block;
+  font-size:9px;
+  color:var(--ghost)
+}
+.tvmark {
+  display:block;
+  position:relative;
+  width:38px;
+  height:29px;
+  background:#c7c6ad;
+  border:2px solid #dfd9bc;
+  border-radius:4px;
+  box-shadow:2px 2px #070e12
+}
+.tvmark i {
+  position:absolute;
+  inset:4px 7px 4px 3px;
+  border:2px solid #38474a;
+  border-radius:2px;
+  background:linear-gradient(90deg,#d5bf84 20%,#88ac9f 20% 40%,#ba8979 40% 60%,#9f8298 60% 80%,#627e90 80%)
+}
+.tvmark:after {
+  content:'';
+  position:absolute;
+  right:1px;
+  top:4px;
+  width:3px;
+  height:3px;
+  background:#48585a;
+  box-shadow:0 6px #48585a,0 12px #48585a
+}
+.mast-meta {
+  font-size:10px;
+  color:var(--ghost);
+  padding-left:18px;
+  border-left:1px solid var(--line)
+}
+.mast-meta i {
+  display:inline-block;
+  width:4px;
+  height:4px;
+  margin:0 3px 2px;
+  background:var(--amber)
+}
+.mast nav {
+  gap:6px;
+  margin-left:auto
+}
+.mast button,.transport button {
+  padding:6px 10px;
+  font-size:12px;
+  min-height:32px
+}
+.at-title .in-game,body:not(.at-title) .title-only {
+  display:none
+}
+.monitor {
+  border:1px solid var(--line);
+  background:var(--base);
+  overflow:hidden;
+  border-radius:4px
+}
+.monitor-bar,.monitor-foot {
+  min-height:31px;
+  justify-content:space-between;
+  padding:5px 13px;
+  font-size:10px;
+  color:#bbcac2;
+  background:#202b2f
+}
+.monitor-bar b {
+  font:700 12px var(--sans);
+  color:var(--ivory)
+}
+.monitor-bar i,.cam-mark i {
+  display:inline-block;
+  width:6px;
+  height:6px;
+  background:var(--orange);
+  margin-right:8px
+}
+.frame {
+  position:relative;
+  isolation:isolate;
+  background:#1d2830
+}
+.frame>canvas {
+  width:100%;
+  height:auto;
+  aspect-ratio:540/230
+}
+.cam-mark {
+  position:absolute;
+  right:12px;
+  top:8px;
+  font-size:10px;
+  color:#ece7ce;
+  padding:2px 7px;
+  background:#16202bbb;
+  pointer-events:none;
+  z-index:3
+}
+.cam-mark i {
+  width:4px;
+  height:4px;
+  background:var(--mint);
+  margin:0 4px 2px 0
+}
+.monitor-foot {
+  justify-content:flex-start;
+  gap:9px;
+  background:#172025;
+  min-height:28px
+}
+.monitor-foot b {
+  font:600 11px var(--sans);
+  color:#d6d9c9
+}
+.timecode {
+  border-left:1px solid #6b7573;
+  padding-left:10px
+}
+.vu {
+  margin-left:auto;
+  letter-spacing:.1em;
+  color:var(--mint);
+  font-size:11px
+}
+.cover-copy {
+  position:relative;
+  z-index:1;
+  color:var(--ivory)
+}
+#titleModal {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  padding:0 6%;
+  background:linear-gradient(90deg,#111c2bde 0%,#192331b8 26%,#1d263046 48%,transparent 69%)
+}
+.cover-date {
+  font-weight:700;
+  font-size:clamp(12px,1.16vw,17px);
+  color:#f2c68c;
+  background:#2a343a9c;
+  border-left:3px solid var(--orange);
+  padding:4px 8px
+}
+.cover-copy h1 {
+  font-family:var(--serif);
+  font-size:clamp(44px,6.4vw,88px);
+  letter-spacing:.07em;
+  line-height:1.2;
+  margin:13px 0 5px;
+  font-weight:900;
+  color:#f6e8c9;
+  text-shadow:3px 4px #303542
+}
+.cover-copy p {
+  font-size:clamp(12px,1.3vw,17px);
+  letter-spacing:.13em;
+  color:#e1dac5
+}
+.start {
+  display:inline-flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:30px;
+  margin-top:clamp(17px,2.8vw,36px);
+  padding:10px 17px;
+  border-radius:2px;
+  box-shadow:3px 3px #202b2b;
+  font-size:15px
+}
+.start span {
+  font-size:10px
+}
+.section-line {
+  justify-content:space-between;
+  margin:0 0 9px;
+  gap:6px
+}
+.section-line h2 {
+  font:800 15px var(--sans)
+}
+.section-line small {
+  color:var(--ghost);
+  font-size:10px
+}
+.reels {
+  margin:19px 0 14px
+}
+.reel-grid {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:9px
+}
+.reel {
+  display:grid;
+  grid-template-columns:40% 1fr;
+  text-align:left;
+  border:1px solid #445253;
+  border-radius:3px;
+  padding:5px;
+  gap:10px;
+  align-items:center;
+  min-width:0;
+  background:#202a2d
+}
+.reel canvas {
+  width:100%;
+  aspect-ratio:1.95;
+  object-fit:cover;
+  filter:saturate(.8);
+  border:1px solid #4b5556
+}
+.reel[aria-pressed=true] {
+  border-color:var(--amber);
+  background:#34362f
+}
+.reel[aria-pressed=true] canvas {
+  filter:none
+}
+.reel small {
+  display:block;
+  font:10px var(--mono);
+  color:var(--amber);
+  letter-spacing:.09em
+}
+.reel b {
+  font-size:14px;
+  display:block;
+  margin-top:2px
+}
+.live-head {
+  justify-content:space-between;
+  margin:0 0 10px;
+  gap:10px
+}
+.live-head small {
+  font-size:10px;
+  color:var(--amber)
+}
+.live-head h1 {
+  font-size:clamp(16px,2.2vw,28px);
+  margin:2px 0
+}
+.money {
+  gap:7px;
+  white-space:nowrap
+}
+.money span {
+  font-size:12px;
+  color:var(--ghost)
+}
+.money b {
+  font:bold 25px var(--mono);
+  color:var(--amber)
+}
+.money em {
+  font-size:10px;
+  color:var(--mint);
+  font-style:normal
+}
+.capture {
+  position:absolute;
+  top:8px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:10px;
+  background:#172429e6;
+  padding:3px 8px;
+  border:1px solid #71817d;
+  z-index:3
+}
+.capture b {
+  white-space:nowrap
+}
+.gauge {
+  width:80px;
+  height:5px;
+  background:#394446;
+  overflow:hidden
+}
+.gauge i {
+  display:block;
+  height:100%;
+  width:100%;
+  background:var(--mint)
+}
+.capture .gauge {
+  width:40px;
+  height:3px
+}
+.gauge .bg-amber-400 {
+  background:var(--amber)
+}
+.gauge .bg-rose-500,.other .gauge i {
+  background:var(--rose)
+}
+.text-emerald-400 {
+  color:var(--mint)
+}
+.text-amber-300 {
+  color:var(--amber)
+}
+.text-rose-400 {
+  color:var(--rose)
+}
+/* 指挥官动态头像固定在左上与右上，绝不遮挡公路交火区 */
+.cmd {
+  position:absolute;
+  top:30px;
+  display:flex;
+  align-items:flex-start;
+  gap:5px;
+  pointer-events:none;
+  z-index:3
+}
+.cmd.left {
+  left:8px
+}
+.cmd.right {
+  right:8px
+}
+.headshot {
+  position:relative;
+  background:#1b2b2dd9;
+  border:1px solid #859c93;
+  display:flex;
+  align-items:center;
+  padding:2px 5px 2px 2px;
+  gap:4px
+}
+.right .headshot {
+  border-color:#ae8b83
+}
+.headshot canvas {
+  width:30px;
+  height:30px
+}
+.headshot b {
+  font-size:10px
+}
+.bubble {
+  opacity:0;
+  background:#1c282de8;
+  border:1px solid #7f8c86;
+  border-radius:2px;
+  color:#e9e5cc;
+  padding:3px 6px;
+  font-size:11px;
+  max-width:176px;
+  transition:opacity .2s
+}
+/* 复古电报突发事件条 */
+.telegram-bar {
+  position:absolute;
+  top:34px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:5;
+  background:#1f2321f2;
+  border:1px solid var(--amber);
+  box-shadow:2px 3px #0c1317cc;
+  padding:4px 9px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  max-width:min(94%,490px);
+  font-size:11px
+}
+.telegram-bar .tg-tag {
+  background:var(--amber);
+  color:#221c15;
+  font:800 9px var(--mono);
+  padding:1px 4px;
+  white-space:nowrap
+}
+.telegram-bar .tg-text {
+  color:var(--ivory);
+  line-height:1.35
+}
+.telegram-bar .tg-cd {
+  font:700 10px var(--mono);
+  color:var(--orange);
+  white-space:nowrap
+}
+.telegram-bar button {
+  padding:2px 7px;
+  font-size:10px;
+  white-space:nowrap;
+  background:var(--orange);
+  border-color:var(--orange);
+  color:#231f18;
+  font-weight:800
+}
+.warning,.toast {
+  position:absolute;
+  z-index:4;
+  text-align:center;
+  pointer-events:none!important
+}
+.warning {
+  top:29%;
+  left:0;
+  right:0;
+  background:#5c3837df;
+  padding:7px 0;
+  border-block:2px solid var(--amber);
+  color:var(--ivory);
+  font-size:14px
+}
+.warning b {
+  font:800 18px var(--mono);
+  color:var(--amber)
+}
+.toast {
+  top:18%;
+  left:50%;
+  transform:translateX(-50%);
+  opacity:0;
+  background:#ebc48c;
+  color:#342f2a;
+  border:1px solid #ffe0a8;
+  font-size:12px;
+  padding:5px 10px
+}
+.hud {
+  justify-content:space-between;
+  gap:12px;
+  padding:9px 0;
+  border-bottom:1px solid var(--line);
+  flex-wrap:wrap
+}
+.base {
+  gap:7px;
+  font-size:12px;
+  white-space:nowrap
+}
+.transport {
+  gap:5px;
+  margin-left:auto
+}
+.console {
+  display:grid;
+  grid-template-columns:1.45fr 1fr;
+  gap:14px;
+  padding:13px 0
+}
+.unit-grid,.skill-grid {
+  display:grid;
+  gap:4px
+}
+.unit-grid {
+  grid-template-columns:repeat(6,minmax(0,1fr))
+}
+.skill-grid {
+  grid-template-columns:repeat(4,minmax(0,1fr))
+}
+.control-card {
+  min-width:0;
+  text-align:left;
+  position:relative;
+  padding:5px 5px 6px;
+  background:#222e31;
+  overflow:hidden;
+  border:1px solid #475657
+}
+.control-card kbd {
+  position:absolute;
+  right:4px;
+  top:3px;
+  font:10px var(--mono);
+  padding:0 2px;
+  color:#e0c99f
+}
+.control-card b {
+  font-size:12px;
+  line-height:1.35;
+  display:block
+}
+.control-card small {
+  display:block;
+  font:10px/1.6 var(--sans);
+  color:var(--ghost)
+}
+.control-card em {
+  font:10px/1.5 var(--mono);
+  color:var(--amber);
+  font-style:normal
+}
+.control-card canvas {
+  height:28px;
+  width:44px;
+  margin:0 0 3px
+}
+.control-card.hero {
+  border-color:#967b55
+}
+.skill-card {
+  background:#302d2e
+}
+.skill-card canvas {
+  width:27px;
+  height:27px;
+  margin-bottom:4px
+}
+.coolbar {
+  position:absolute;
+  bottom:0;
+  left:0;
+  height:2px;
+  background:var(--amber)
+}
+.cooldown {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#152125c9;
+  color:var(--amber);
+  font:bold 16px var(--mono)
+}
+.ticker {
+  border-block:1px solid var(--line);
+  min-height:30px;
+  gap:10px;
+  padding:3px 0;
+  overflow:hidden
+}
+.ticker b {
+  background:#b5705d;
+  color:#171f23;
+  white-space:nowrap;
+  padding:2px 6px;
+  font-size:10px
+}
+.ticker>div {
+  overflow:hidden;
+  flex:1
+}
+.ticker span {
+  display:inline-block;
+  white-space:nowrap;
+  font-size:12px;
+  color:#c3c8ba;
+  animation:crawl 65s linear infinite
+}
+@keyframes crawl {
+  0%,4% {
+    transform:translateX(0)
+  }
+  100% {
+    transform:translateX(-100%)
+  }
+}
+.conversation {
+  position:absolute;
+  z-index:6;
+  left:50%;
+  bottom:10px;
+  transform:translateX(-50%);
+  width:min(94%,780px);
+  display:flex;
+  align-items:center;
+  gap:15px;
+  padding:12px;
+  background:#192629f7;
+  border:1px solid #92998a;
+  box-shadow:3px 4px #1720267d
+}
+.character {
+  background:#3b4c4d;
+  border:2px solid #a69d82
+}
+.character canvas {
+  width:75px;
+  height:75px
+}
+.dialog-copy {
+  flex:1
+}
+.dialog-copy small {
+  font-size:10px;
+  color:var(--amber)
+}
+.dialog-copy h2 {
+  font-size:17px
+}
+.dialog-copy p {
+  font-size:14px;
+  color:#e8e9db;
+  line-height:1.7
+}
+.dialog-actions {
+  flex-direction:column;
+  gap:5px
+}
+.dialog-actions button {
+  padding:6px 10px;
+  white-space:nowrap;
+  font-size:12px
+}
+.overlay {
+  position:fixed;
+  inset:0;
+  z-index:10;
+  display:grid;
+  place-items:center;
+  background:#0b141bc2;
+  padding:16px;
+  overflow:auto
+}
+.sheet,.newspaper-paper {
+  max-height:90vh;
+  overflow:auto;
+  color:var(--ivory);
+  width:min(100%,710px);
+  border:1px solid #8a9182;
+  border-radius:3px;
+  background:#202d31;
+  padding:clamp(17px,3vw,32px);
+  box-shadow:4px 5px #101a1cb0
+}
+.sheet>small {
+  color:var(--amber);
+  font-size:11px
+}
+.sheet h2 {
+  font-size:24px;
+  margin:4px 0 14px
+}
+.sheet p,.sheet dd {
+  color:#cbd2c7;
+  font-size:14px;
+  line-height:1.7
+}
+.sheet dt {
+  color:var(--amber);
+  font:700 13px var(--mono);
+  margin-top:10px
+}
+.sheet dl {
+  margin:14px 0
+}
+.sheet button {
+  padding:8px 15px
+}
+.sheet #upgradeCards {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px
+}
+.sheet #upgradeCards button {
+  position:relative;
+  text-align:left;
+  padding:14px 12px;
+  background:#2c3838;
+  border-top:3px solid var(--amber);
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:9px
+}
+.sheet #upgradeCards .upg-title {
+  font-size:14px;
+  font-weight:800;
+  color:var(--amber);
+  margin-bottom:4px
+}
+.sheet #upgradeCards p {
+  font-size:12px;
+  margin-top:4px;
+  line-height:1.55
+}
+.sheet #upgradeCards button>div:last-child {
+  font-size:11px;
+  color:var(--mint);
+  font-weight:700
+}
+dialog {
+  padding:0;
+  border:0;
+  background:transparent;
+  width:min(475px,calc(100% - 28px))
+}
+dialog::backdrop {
+  background:#101820b5
+}
+.newspaper-paper {
+  max-width:540px;
+  background:#e3d7b9;
+  color:#3c3730;
+  font:14px/1.6 var(--serif);
+  border:4px double #6b6550
+}
+.newspaper-paper header {
+  display:flex;
+  justify-content:space-between;
+  align-items:end;
+  border-bottom:3px double #625e4d;
+  padding-bottom:6px
+}
+.newspaper-paper header>div:last-child {
+  font:11px/1.8 var(--sans);
+  text-align:right
+}
+.newspaper-paper small {
+  font-size:10px
+}
+.newspaper-paper h2 {
+  font-size:38px;
+  letter-spacing:.15em;
+  line-height:1.2
+}
+.news-image {
+  margin:9px 0 4px;
+  overflow:hidden
+}
+.news-image canvas {
+  width:100%;
+  filter:grayscale(1) contrast(1.15);
+  mix-blend-mode:multiply
+}
+.newspaper-paper h3 {
+  font-size:21px;
+  line-height:1.4;
+  padding:3px 0 7px;
+  border-block-end:1px solid #77725d
+}
+.news-stats {
+  display:grid;
+  grid-template-columns:1fr 1fr 1.5fr;
+  text-align:center;
+  border-bottom:1px solid #77725d;
+  margin-bottom:8px;
+  padding:6px 0;
+  font:11px var(--sans)
+}
+.news-stats b {
+  display:block;
+  font-size:15px;
+  margin-top:2px
+}
+.paper-actions {
+  gap:7px;
+  justify-content:center;
+  margin-top:15px
+}
+.paper-actions button {
+  background:#484939;
+  padding:6px 14px;
+  color:#f0d49a
+}
+.crt-overlay {
+  position:fixed;
+  inset:0;
+  z-index:90;
+  pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent 0 2px,#0d162323 2px 3px)
+}
+@media(min-width:1000px) and (max-height:820px) {
+  .mast {
+    min-height:58px;
+    margin-bottom:12px
+  }
+  body:not(.at-title) .shell {
+    max-width:min(1250px,max(960px,140vh))
+  }
+  .live-head h1 {
+    font-size:21px
+  }
+  .console {
+    padding:8px 0
+  }
+  .monitor-foot {
+    min-height:24px
+  }
+  .control-card small {
+    font-size:9px
+  }
+}
+@media(max-width:850px) {
+  .mast-meta {
+    display:none
+  }
+  .console {
+    grid-template-columns:1fr
+  }
+  .reel {
+    grid-template-columns:1fr;
+    gap:4px
+  }
+  .reel canvas {
+    aspect-ratio:2.8
+  }
+  .reel span {
+    padding:3px
+  }
+  .reel small,.reel b {
+    display:inline
+  }
+  .reel b {
+    margin-left:4px;
+    font-size:12px
+  }
+  .mast {
+    min-height:62px;
+    margin-bottom:13px
+  }
+  .bubble {
+    max-width:120px
+  }
+  .capture {
+    top:5px
+  }
+  .section-line {
+    margin-bottom:5px
+  }
+  .console {
+    gap:9px
+  }
+  .unit-group,.skill-group {
+    min-width:0
+  }
+}
+@media(max-width:590px) {
+  .shell {
+    width:calc(100% - 18px)
+  }
+  .mast {
+    gap:5px
+  }
+  .brand {
+    gap:6px
+  }
+  .brand strong {
+    font-size:16px
+  }
+  .brand small {
+    font-size:7px
+  }
+  .tvmark {
+    width:26px;
+    height:23px
+  }
+  .mast button,.transport button {
+    font-size:10px;
+    padding:5px 6px
+  }
+  .mast nav {
+    gap:3px
+  }
+  .monitor-bar,.monitor-foot {
+    padding:4px 7px;
+    min-height:24px;
+    font-size:8px
+  }
+  .at-title .frame>canvas {
+    height:260px;
+    object-fit:cover;
+    object-position:61% center
+  }
+  .at-title .cover-copy h1 {
+    font-size:43px
+  }
+  .cover-copy p {
+    font-size:11px
+  }
+  .start {
+    font-size:13px;
+    margin-top:14px
+  }
+  .at-title .frame {
+    overflow:hidden
+  }
+  .reel-grid {
+    grid-template-columns:1fr 1fr;
+    gap:6px
+  }
+  .reel {
+    grid-template-columns:40% 1fr;
+    gap:4px
+  }
+  .reel canvas {
+    aspect-ratio:1.65
+  }
+  .reel small,.reel b {
+    display:block
+  }
+  .reel b {
+    margin-left:0
+  }
+  .reels {
+    margin:11px 0
+  }
+  .live-head {
+    align-items:end;
+    margin-bottom:7px
+  }
+  .live-head small {
+    font-size:8px
+  }
+  .live-head h1 {
+    font-size:16px;
+    line-height:1.35
+  }
+  .money {
+    display:grid;
+    grid-template-columns:auto auto;
+    gap:0 4px
+  }
+  .money span {
+    font-size:10px
+  }
+  .money b {
+    font-size:18px
+  }
+  .money em {
+    grid-column:1/3;
+    text-align:right
+  }
+  .cmd {
+    top:24px;
+    gap:2px
+  }
+  .cmd .headshot {
+    padding:1px
+  }
+  .headshot canvas {
+    width:19px;
+    height:19px
+  }
+  .headshot b {
+    display:none
+  }
+  .cmd .bubble {
+    font-size:9px;
+    max-width:100px;
+    padding:1px 3px
+  }
+  .telegram-bar {
+    top:26px;
+    font-size:9px;
+    padding:3px 6px
+  }
+  .capture {
+    font-size:8px;
+    padding:2px 4px
+  }
+  .cam-mark {
+    font-size:8px;
+    right:5px;
+    top:5px
+  }
+  .hud {
+    gap:6px;
+    padding:5px 0
+  }
+  .base {
+    flex:1;
+    gap:4px;
+    font-size:10px
+  }
+  .base .gauge {
+    width:45px
+  }
+  .transport {
+    width:100%;
+    justify-content:flex-end
+  }
+  .unit-grid {
+    grid-template-columns:repeat(3,1fr)
+  }
+  .control-card {
+    min-height:52px;
+    padding:4px
+  }
+  .unit-grid .control-card canvas {
+    float:left;
+    width:35px;
+    height:23px;
+    margin:9px 2px 0 0
+  }
+  .control-card b {
+    font-size:11px
+  }
+  .unit-grid .control-card small {
+    display:none
+  }
+  .skill-card small {
+    font-size:9px
+  }
+  .reels .section-line h2,.section-line h2 {
+    font-size:13px
+  }
+  .conversation {
+    position:relative;
+    transform:none;
+    left:0;
+    bottom:0;
+    width:100%;
+    padding:8px;
+    gap:7px;
+    flex-wrap:wrap
+  }
+  .character canvas {
+    width:49px;
+    height:49px
+  }
+  .dialog-copy p {
+    font-size:12px
+  }
+  .dialog-copy small {
+    font-size:8px
+  }
+  .dialog-actions {
+    width:100%;
+    flex-direction:row;
+    justify-content:flex-end
+  }
+  .warning {
+    font-size:10px
+  }
+  .warning b {
+    font-size:13px
+  }
+  .sheet #upgradeCards {
+    grid-template-columns:1fr
+  }
+  .sheet h2 {
+    font-size:21px
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ticker span {
+    animation:none
+  }
+  * {
+    scroll-behavior:auto!important
+  }
+}
+@media(min-width:851px) {
+  body:not(.at-title) .shell {
+    width:min(calc(100% - 48px),1250px);
+    max-width:max(885px,calc(234.78vh - 690px));
+    padding-bottom:6px
+  }
+  body:not(.at-title) .mast {
+    min-height:49px;
+    margin-bottom:7px
+  }
+  .live-head {
+    margin-bottom:7px
+  }
+  .live-head small {
+    font-size:9px
+  }
+  .live-head h1 {
+    font-size:clamp(17px,1.7vw,23px);
+    line-height:1.3
+  }
+  body:not(.at-title) .monitor-bar {
+    min-height:23px;
+    padding-block:3px
+  }
+  body:not(.at-title) .monitor-foot {
+    min-height:21px;
+    padding-block:2px
+  }
+  .hud {
+    padding:5px 0
+  }
+  .transport button {
+    padding-block:3px;
+    min-height:26px
+  }
+  .console {
+    padding:8px 0
+  }
+  .console .section-line {
+    margin-bottom:4px
+  }
+  .console .section-line h2 {
+    font-size:13px
+  }
+  .console .control-card {
+    padding-top:3px;
+    padding-bottom:4px
+  }
+}
+.unit-grid .control-card canvas {
+  width:40px;
+  height:27px;
+  object-fit:contain;
+  object-position:left center
+}
+@media(max-width:590px) {
+  .unit-grid .control-card {
+    padding-right:9px
+  }
+  .unit-grid .control-card canvas {
+    width:28px;
+    height:26px
+  }
+}
+</style></head>
+<body class="at-title"><div id="crtOverlay" class="crt-overlay hidden"></div><div class="shell">
+<header class="mast"><div class="brand"><i class="tvmark" aria-hidden="true"><i></i></i><div><strong>第五共和国</strong><small>THE FIFTH REPUBLIC</small></div></div><div class="mast-meta">SEOUL <i></i> WINTER 1979</div><nav aria-label="显示与声音"><button id="crtBtn">CRT:关</button><button id="audioBtn">音效/BGM:开</button><button id="manualBtn">操作说明</button></nav></header>
+<section class="live-head in-game"><div><small>战役进行中　/　CAMPAIGN V4</small><h1 id="stageLabel">第一关：汉南洞官邸之夜</h1></div><div class="money"><span>政治资金</span><b id="resourceText">155</b><em id="incomeText">(+14/s)</em></div></section>
+<main><div class="monitor"><div class="monitor-bar"><span><i></i><b id="monitorLabel">战役片库</b></span><span id="monitorCode">ARCHIVE MONITOR　/　CH 05</span></div>
+<div class="frame"><canvas id="gameCanvas" width="540" height="230" role="img" aria-label="冬夜横向像素战场"></canvas>
+<div id="titleModal"><div class="cover-copy"><span class="cover-date">1979 · 12 · 12</span><h1>汉城冬夜</h1><p>第五共和国全明星像素推线战记 · 剧情演出精修版</p><button class="start" id="startCampaignBtn">开始战役 <span aria-hidden="true">▶</span></button></div></div>
+<div class="cam-mark" aria-hidden="true"><i></i> CAM <span id="camN">01</span></div>
+<div class="capture in-game"><span id="capturePointName">汉南洞岗哨电话亭</span><b id="captureOwnerText">争夺中</b><div class="gauge"><i id="captureBar" class="bg-amber-400" style="width:50%"></i></div></div>
+<div id="hudLeftCmd" class="cmd left in-game"><div class="headshot"><canvas id="hudPortraitLeft" width="56" height="56"></canvas><b>全斗焕</b></div><div class="bubble" id="leftSpeechBubble"></div></div>
+<div id="hudRightCmd" class="cmd right in-game"><div class="bubble" id="rightSpeechBubble"></div><div class="headshot"><canvas id="hudPortraitRight" width="56" height="56"></canvas><b id="hudRightName">郑昇和</b></div></div>
+<!-- 战中复古电报突发事件条 -->
+<div id="telegramBar" class="telegram-bar hidden"><span class="tg-tag">急电</span><span id="tgText" class="tg-text"></span><span id="tgCd" class="tg-cd">10s</span><button id="tgActionBtn" class="hidden">立即执行</button></div>
+<div id="warningOverlay" class="warning hidden"><b>⚠ WARNING</b><div id="warningBossText"></div></div><div id="toastBox" class="toast" role="status"></div>
+<div id="dialogueModal" class="conversation hidden"><div class="character"><canvas id="portraitCanvas" width="56" height="56"></canvas></div><div class="dialog-copy"><small id="dialogueStageTag"></small><h2 id="speakerName"></h2><p id="dialogueText"></p></div><div class="dialog-actions"><button id="nextDialogueBtn" class="accent">继续 ▶</button><button id="skipDialogueBtn">跳过剧情</button></div></div>
+</div><div class="monitor-foot"><b id="sceneCaption">汉南洞</b><div class="timecode" id="shotTime">19:00</div><span class="vu" aria-hidden="true">▂▃▄▅▆▇</span></div></div>
+<section class="reels title-only"><div class="section-line"><h2>战役选景</h2><small>SCENE INDEX　/　04</small></div><div class="reel-grid" id="reels"></div></section>
+<div class="hud in-game"><div class="base"><span>保安司阵地</span><div class="gauge"><i id="playerBaseBar"></i></div></div><div class="base other"><span id="enemyBaseName">总长官邸</span><div class="gauge"><i id="enemyBaseBar"></i></div></div><div class="transport"><button id="stanceBtn">姿态: 全军冲锋</button><button id="speedBtn">1x</button><button id="pauseBtn">暂停</button></div></div>
+<footer class="in-game"><div class="console"><div class="unit-group"><div class="section-line"><h2>派遣单位</h2><small>1 — 6</small></div><div class="unit-grid"><button id="unitBtn0" class="control-card " title="低费/命中减速"><kbd>1</kbd><canvas id="icon_kc_agent" width="44" height="28"></canvas><b>保安司搜查官</b><em>★ <span id="cost_kc_agent">30</span></em><small>低费/命中减速</small><i id="cd_kc_agent" class="coolbar"></i></button>
+<button id="unitBtn1" class="control-card " title="防爆盾稳健抗线"><kbd>2</kbd><canvas id="icon_g30_inf" width="44" height="28"></canvas><b>30警备团步兵</b><em>★ <span id="cost_g30_inf">45</span></em><small>防爆盾稳健抗线</small><i id="cd_g30_inf" class="coolbar"></i></button>
+<button id="unitBtn2" class="control-card " title="空降突击/高攻连射"><kbd>3</kbd><canvas id="icon_airborne1" width="44" height="28"></canvas><b>第1空输特战旅</b><em>★ <span id="cost_airborne1">70</span></em><small>空降突击/高攻连射</small><i id="cd_airborne1" class="coolbar"></i></button>
+<button id="unitBtn3" class="control-card " title="抛物线AOE炮击"><kbd>4</kbd><canvas id="icon_div9_mortar" width="44" height="28"></canvas><b>9师团白马炮兵</b><em>★ <span id="cost_div9_mortar">95</span></em><small>抛物线AOE炮击</small><i id="cd_div9_mortar" class="coolbar"></i></button>
+<button id="unitBtn4" class="control-card " title="重甲推进/主炮"><kbd>5</kbd><canvas id="icon_patton" width="44" height="28"></canvas><b>M48A3巴顿坦克</b><em>★ <span id="cost_patton">165</span></em><small>重甲推进/主炮</small><i id="cd_patton" class="coolbar"></i></button>
+<button id="unitBtn5" class="control-card hero" title="限1辆/忠诚光环"><kbd>6</kbd><canvas id="icon_hero_jeep" width="44" height="28"></canvas><b>全斗焕指挥吉普</b><em>★ <span id="cost_hero_jeep">220</span></em><small>限1辆/忠诚光环</small><i id="cd_hero_jeep" class="coolbar"></i></button></div></div><div class="skill-group"><div class="section-line"><h2>指挥技能</h2><small>Q W E R</small></div><div class="skill-grid"><button id="skillBtnQ" class="control-card skill-card" title="特写/全屏眩晕+钱"><kbd>Q</kbd><canvas id="artSkillQ" width="16" height="16"></canvas><b>喂？司令官吗</b><small>特写/全屏眩晕+钱</small><i id="skillCdQ" class="cooldown hidden"></i></button>
+<button id="skillBtnW" class="control-card skill-card" title="全军敬礼狂热+回血"><kbd>W</kbd><canvas id="artSkillW" width="16" height="16"></canvas><b>忠！诚！</b><small>全军敬礼狂热+回血</small><i id="skillCdW" class="cooldown hidden"></i></button>
+<button id="skillBtnE" class="control-card skill-card" title="聚光灯巨伤击退"><kbd>E</kbd><canvas id="artSkillE" width="16" height="16"></canvas><b>西冰库传票</b><small>聚光灯巨伤击退</small><i id="skillCdE" class="cooldown hidden"></i></button>
+<button id="skillBtnR" class="control-card skill-card" title="白马越界+斜向炮火"><kbd>R</kbd><canvas id="artSkillR" width="16" height="16"></canvas><b>白马越界增援</b><small>白马越界+斜向炮火</small><i id="skillCdR" class="cooldown hidden"></i></button></div></div></div></footer>
+<div class="ticker"><b>汉城快报</b><div><span>【1979.12.12 汉城急电】全斗焕少将额头反光亮度再创新高，景福宫30警备团表示无需开灯 ★ 国防部长卢载铉正在国防部后院练习百米冲刺 ★ 卢泰愚致电：老全，白马部队已越过汉江大桥，记得留碗热汤 ★ 张泰玩怒拍桌子：你们这群叛徒，我要开坦克把你们送上天！ ★ 许和平正在情报室监听全城电话线 ★ 朴熙道已命令第1空输旅准备伞降 ★ 崔圭夏总统仍在斟酌裁可签字 ★</span></div></div>
+</main></div>
+<div id="upgradeModal" class="overlay hidden" role="dialog" aria-labelledby="upgradeTitle"><section class="sheet"><small>STAGE CLEAR</small><h2 id="upgradeTitle">选择下一关的强化</h2><div id="upgradeCards"></div></section></div>
+<div id="newspaperModal" class="overlay hidden" role="dialog" aria-labelledby="newsHeadline"><article class="newspaper-paper"><header><div><small>号外　 EXTRA EDITION</small><h2>汉城号外</h2></div><div>1979年12月13日 星期四<br><span id="newsWeather"></span></div></header><div class="news-image"><canvas id="newsScene" width="540" height="105" aria-hidden="true"></canvas></div><h3 id="newsHeadline"></h3><div class="news-stats"><div>战役耗时<b id="statTime"></b></div><div>我军战损 / 歼敌<b id="statLosses"></b></div><div>历史评级<b id="statRank"></b></div></div><p id="newsSummary"></p><div class="paper-actions"><button id="retryStageBtn" class="hidden">重玩本关</button><button id="playAgainBtn">重返 1979</button></div></article></div>
+<dialog id="manual"><section class="sheet"><small>FIELD MANUAL　/　1979 V4</small><h2>操作说明</h2><p>从汉南洞开始，依次完成四关公路推线战役。战场会永久留下履带印、弹坑、弹壳与坦克残骸，并随暴雪缓慢掩埋。留意每关触发的战中剧情演出与上方「急电」突发事件！</p><dl><dt>1 到 6</dt><dd>招募栏位对应的单位（第1空输旅将从空中伞降），同时只能有一辆全斗焕指挥吉普。</dd><dt>Q W E R</dt><dd>依次发动「喂？司令官吗」「忠！诚！」「西冰库传票」「白马越界增援」。</dd><dt>空格</dt><dd>暂停或继续。点击姿态切换冲锋与集结，点击速度切换一倍或二倍速。</dd></dl><button id="manualClose" class="accent">返回</button></section></dialog>
+
+<script>
+/**
+ * =========================================================================
+ * 1. WEB AUDIO 8-BIT 音效合成器 + 紧张节奏 BGM 音序器
+ * =========================================================================
+ */
+const SoundFX = (() => {
+  let ctx = null, enabled = true, bgmTimer = null, bgmStep = 0;
+
+  function ensureCtx() {
+    if (!enabled) return null;
+    if (!ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) ctx = new AudioCtx();
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  }
+
+  function playTone(freq, duration, type = 'square', gainVal = 0.07, slideTo = null) {
+    const c = ensureCtx();
+    if (!c) return;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, c.currentTime);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(25, slideTo), c.currentTime + duration);
+    gain.gain.setValueAtTime(gainVal, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
+    osc.connect(gain); gain.connect(c.destination);
+    osc.start(); osc.stop(c.currentTime + duration);
+  }
+
+  function playNoise(duration, gainVal = 0.09, filterFreq = 1200) {
+    const c = ensureCtx();
+    if (!c) return;
+    const bufferSize = Math.floor(c.sampleRate * duration);
+    const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = c.createBufferSource();
+    noise.buffer = buffer;
+    const filter = c.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(filterFreq, c.currentTime);
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(gainVal, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
+    noise.connect(filter); filter.connect(gain); gain.connect(c.destination);
+    noise.start();
+  }
+
+  const bassLine = [110, 110, 130.8, 110, 146.8, 130.8, 110, 98, 110, 110, 164.8, 146.8, 130.8, 123.5, 110, 82.4];
+  const leadLine = [0, 440, 0, 523.2, 0, 493.8, 440, 0, 0, 587.3, 0, 523.2, 493.8, 0, 440, 392];
+
+  function startBGM() {
+    if (bgmTimer) return;
+    bgmTimer = setInterval(() => {
+      if (!enabled || !game.running || game.paused) return;
+      const b = bassLine[bgmStep % bassLine.length];
+      const l = leadLine[bgmStep % leadLine.length];
+      playTone(b, 0.14, 'triangle', 0.042);
+      if (l > 0 && bgmStep % 2 === 1) playTone(l, 0.11, 'square', 0.02);
+      if (bgmStep % 4 === 0) playNoise(0.04, 0.022, 900);
+      bgmStep++;
+    }, 190);
+  }
+
+  return {
+    toggle() { enabled = !enabled; return enabled; },
+    startBGM,
+    click() { playTone(640, 0.045, 'square', 0.05, 900); },
+    gunshot() { playNoise(0.05, 0.045, 2000); playTone(240, 0.04, 'sawtooth', 0.035, 75); },
+    cannon() { playNoise(0.24, 0.13, 500); playTone(115, 0.22, 'triangle', 0.11, 30); },
+    flare() { playTone(420, 0.35, 'triangle', 0.05, 980); playNoise(0.18, 0.04, 2400); },
+    phoneRing() {
+      for (let i = 0; i < 4; i++) {
+        setTimeout(() => { playTone(880, 0.08, 'square', 0.055); playTone(1120, 0.08, 'square', 0.045); }, i * 115);
+      }
+    },
+    telegram() { [820, 820, 1040].forEach((f, i) => setTimeout(() => playTone(f, 0.06, 'square', 0.05), i * 80)); },
+    cheer() { [523, 659, 784, 1046].forEach((n, i) => setTimeout(() => playTone(n, 0.12, 'square', 0.065), i * 70)); },
+    subpoena() {
+      playTone(900, 0.25, 'sawtooth', 0.06, 180);
+      setTimeout(() => { playNoise(0.32, 0.15, 600); playTone(85, 0.28, 'triangle', 0.12, 28); }, 220);
+    },
+    warning() { for (let i = 0; i < 3; i++) setTimeout(() => playTone(660, 0.18, 'sawtooth', 0.07, 440), i * 260); },
+    capture() { playTone(587, 0.1, 'square', 0.055); setTimeout(() => playTone(880, 0.16, 'square', 0.065), 100); },
+    victory() { [523, 659, 784, 784, 659, 1046].forEach((n, i) => setTimeout(() => playTone(n, 0.16, 'square', 0.07), i * 120)); },
+    defeat() { [392, 349, 311, 261].forEach((n, i) => setTimeout(() => playTone(n, 0.22, 'sawtooth', 0.07), i * 160)); }
+  };
+})();
+
+/**
+ * =========================================================================
+ * 2. 游戏配置（公路主战场、放缓战术节奏、4关战略点、7张强化卡）
+ * =========================================================================
+ */
+const WORLD_W = 540, WORLD_H = 230, GROUND_Y = 184;
+const ROAD_TOP = 195, ROAD_BOT = 216, ROAD_MID = 207;
+
+// 严格对齐的复古低饱和色板常量（绝无高饱和霓虹色）
+const VINT = {
+  ink: '#26323c',
+  ink2: '#303944',
+  ivory: '#f2eddc',
+  amber: '#f0c989',
+  gold: '#ffd191',
+  warm: '#ffe5b4',
+  fire: '#cf8263',
+  coral: '#d69789',
+  crimson: '#a4574f',
+  rust: '#b5705d',
+  mint: '#99c7ad',
+  mint2: '#80b4a2',
+  brass: '#d9ba7f',
+  shadow: '#202b3378'
+};
+
+const PLAYER_UNITS = {
+  kc_agent: { id:'kc_agent', name:'保安司搜查官', cost:30, cd:1.5, hp:94, dmg:11, range:54, speed:26, fireRate:0.82, splash:0, slowOnHit:true, shout:'请回西冰库喝茶！', isTank:false },
+  g30_inf: { id:'g30_inf', name:'30警备团步兵', cost:45, cd:2.0, hp:195, dmg:12, range:42, speed:21, fireRate:0.95, splash:0, shout:'忠！诚！', isTank:false },
+  airborne1: { id:'airborne1', name:'第1空输特战旅', cost:70, cd:2.8, hp:160, dmg:15, range:58, speed:30, fireRate:0.48, splash:0, airdrop:true, shout:'空输伞降突击！', isTank:false },
+  div9_mortar: { id:'div9_mortar', name:'9师团白马炮兵', cost:95, cd:3.8, hp:150, dmg:38, range:132, speed:18, fireRate:2.1, splash:32, isMortar:true, shout:'白马炮火覆盖！', isTank:false },
+  patton: { id:'patton', name:'M48A3巴顿坦克', cost:165, cd:7.2, hp:640, dmg:58, range:104, speed:14, fireRate:2.05, splash:28, shout:'巴顿碾压！', isTank:true },
+  hero_jeep: { id:'hero_jeep', name:'全斗焕指挥吉普', cost:220, cd:16.0, hp:740, dmg:22, range:96, speed:16, fireRate:0.45, splash:0, isHero:true, auraRange:92, shout:'全军听我号令！', isTank:true }
+};
+
+const ENEMY_UNITS = {
+  guard: { id:'guard', name:'官邸卫兵', hp:96, dmg:10, range:48, speed:20, fireRate:1.0, splash:0, isTank:false, reward:12 },
+  mp_white: { id:'mp_white', name:'陆本白盔宪兵', hp:168, dmg:14, range:60, speed:19, fireRate:0.88, splash:0, isTank:false, reward:16 },
+  swc_elite: { id:'swc_elite', name:'忠义特战兵', hp:215, dmg:16, range:66, speed:25, fireRate:0.6, splash:0, isTank:false, reward:24 },
+  enemy_apc: { id:'enemy_apc', name:'警备装甲车', hp:460, dmg:36, range:92, speed:14, fireRate:1.9, splash:24, isTank:true, reward:42 },
+  boss_jeong: { id:'boss_jeong', name:'郑昇和总长', hp:660, dmg:26, range:74, speed:16, fireRate:0.75, splash:0, isTank:false, isBoss:true, reward:100 },
+  boss_kim_jg: { id:'boss_kim_jg', name:'宪兵监金晋基', hp:880, dmg:30, range:78, speed:17, fireRate:0.68, splash:0, isTank:false, isBoss:true, reward:120 },
+  boss_jbj: { id:'boss_jbj', name:'特战司令郑柄宙', hp:900, dmg:32, range:76, speed:17, fireRate:0.72, splash:0, isTank:false, isBoss:true, reward:110 },
+  boss_kim_or: { id:'boss_kim_or', name:'少校金五郎', hp:700, dmg:22, range:86, speed:24, fireRate:0.36, splash:0, isTank:false, isBoss:true, reward:110 },
+  boss_jang: { id:'boss_jang', name:'张泰玩·粉碎叛军号', hp:2100, dmg:68, range:112, speed:11, fireRate:1.8, splash:36, isTank:true, isBoss:true, isJang:true, reward:220 }
+};
+
+const STAGES = [
+  {
+    id:1, title:'第一关：汉南洞官邸之夜', enemyBaseName:'总长官邸', enemyBaseHp:980, theme:'hannam',
+    pointName:'汉南洞岗哨电话亭', pointShout:'广播：汉南洞官邸外线电话已被保安司接管！',
+    bossPortrait:'jeong', bossLabel:'郑昇和', spawnInterval:4.3, pool:['guard','guard','mp_white'],
+    bosses:['boss_jeong'], bossTriggerRatio:0.75,
+    bossQuotes:['不要开枪！我是参谋总长！','保安司竟敢以下犯上！','警卫队，守住官邸大门！'],
+    dialogue:[
+      { speaker:'全斗焕', portrait:'chun', tag:'1979.12.12 19:00 · 景福宫30警备团', text:'诸位，郑昇和总长涉嫌10.26事件。今晚由许三守大校带队，沿着汉南洞公路去“请”总长协助调查！' },
+      { speaker:'许三守', portrait:'heo', tag:'1979.12.12 19:05 · 保安司行动队', text:'明白！搜查官们已经带好西冰库传票，30警备团随时可以在公路上压上！' },
+      { speaker:'郑昇和', portrait:'jeong', tag:'1979.12.12 19:15 · 汉南洞官邸', text:'（穿着睡衣披上军大衣）外面枪声怎么回事？保安司的人疯了吗？警卫队立刻依托路障还击！' }
+    ]
+  },
+  {
+    id:2, title:'第二关：陆军本部与国防部突袭', enemyBaseName:'国防部大楼', enemyBaseHp:1380, theme:'mnd',
+    pointName:'陆本野战通信车', pointShout:'广播：陆本通信车已切入保安司频道！',
+    bossPortrait:'kim_jg', bossLabel:'金晋基', spawnInterval:3.9, pool:['guard','mp_white','mp_white','enemy_apc'],
+    bosses:['boss_kim_jg'], bossTriggerRatio:0.78,
+    bossQuotes:['部长！别跑啊部长！','白盔宪兵队，顶住空输旅！','绝不能让叛军占领陆本！'],
+    dialogue:[
+      { speaker:'全斗焕', portrait:'chun', tag:'1979.12.12 22:10 · 汉城主干道', text:'汉南洞已经拿下！听说国防部长卢载铉正在到处找墙翻出去逃跑，趁乱抢占中路陆本通信车，拿下国防部！' },
+      { speaker:'金晋基', portrait:'kim_jg', tag:'1979.12.12 22:15 · 陆军本部宪兵监室', text:'卢部长已经不知所踪，但我陆本宪兵监还在！全体白盔宪兵，死守国防部公路！' }
+    ]
+  },
+  {
+    id:3, title:'第三关：特战司令部死斗', enemyBaseName:'特战司令部', enemyBaseHp:1680, theme:'swc',
+    pointName:'特战司指挥电台', pointShout:'广播：特战司指挥电台已切换为忠！诚！频道！',
+    bossPortrait:'jbj', bossLabel:'郑柄宙/金五郎', spawnInterval:3.6, pool:['mp_white','swc_elite','swc_elite','enemy_apc'],
+    bosses:['boss_jbj','boss_kim_or'], bossTriggerRatio:0.80,
+    bossQuotes:['金少校，掩护我！','司令官快退后！我拦住他们！','忠义特战兵，绝不投降！'],
+    dialogue:[
+      { speaker:'郑柄宙', portrait:'jbj', tag:'1979.12.12 23:45 · 特战司令部', text:'朴熙道那个叛徒竟然把第1空输旅拉去帮全斗焕了！金五郎，拿好武器，我们守住司令部！' },
+      { speaker:'金五郎', portrait:'kim_or', tag:'1979.12.12 23:46 · 秘书室长', text:'是，司令官！只要我还有一口气，绝不让叛军踏进这扇门一步！' },
+      { speaker:'卢泰愚', portrait:'roh', tag:'1979.12.12 23:50 · 第9师团指挥部', text:'老全，特战司令部抵抗很顽强，我已经把白马部队的迫击炮架好了，随时听候调遣！' }
+    ]
+  },
+  {
+    id:4, title:'第四关：景福宫大决战·张泰玩的怒火', enemyBaseName:'首都警备司令部', enemyBaseHp:2150, theme:'gbg',
+    pointName:'光化门军用广播车', pointShout:'广播：光化门广播车循环播放“忠！诚！”',
+    bossPortrait:'jang', bossLabel:'张泰玩', spawnInterval:3.35, pool:['mp_white','swc_elite','enemy_apc'],
+    bosses:['boss_jang'], bossTriggerRatio:0.85,
+    bossQuotes:['你们这群叛徒混蛋！我要把你们送上天！','粉碎叛军号，撞碎一切！','全炮兵齐射，轰平景福宫！'],
+    dialogue:[
+      { speaker:'张泰玩', portrait:'jang', tag:'1979.12.13 01:10 · 首都警备司令部', text:'全斗焕！你们这群叛徒！就算所有人都投降了，我也要亲自开着“粉碎叛军号”重型坦克，把景福宫轰平！' },
+      { speaker:'全斗焕', portrait:'chun', tag:'1979.12.13 01:15 · 景福宫光化门前线', text:'（额头闪耀着自信的光芒）喂？张司令官吗？何必这么大火气呢……全军听令，全员压上！今夜之后，第五共和国的时代就此开启！忠！诚！' }
+    ]
+  }
+];
+
+const UPGRADE_POOL = [
+  { id:'bald_glare', title:'全斗焕光头致盲光环', desc:'全斗焕指挥吉普造价 -40，光环范围扩大 35%，周围友军额外获得 +20% 攻击力。', apply(b){ b.heroCostReduce += 40; b.heroAuraBonus += 0.2; } },
+  { id:'heo_intel', title:'许和平信息战', desc:'全部指挥官技能冷却缩短 20%，中场战略要害占领速度提升 35%。', apply(b){ b.skillCdMult *= 0.8; b.captureSpeedMult += 0.35; } },
+  { id:'park_airborne', title:'朴熙道空输突击', desc:'第1空输特战旅造价降低 15 点政治资金，且生命值提升 30%。', apply(b){ b.airborneCostReduce += 15; b.airborneHpMult += 0.3; } },
+  { id:'cut_phone', title:'切断陆军本部电话线', desc:'【喂？司令官吗？】冷却减少 4 秒，眩晕延长 1.5 秒，额外获得 +45 政治资金。', apply(b){ b.qCdReduce += 4; b.qStunBonus += 1.5; b.qMoneyBonus += 45; } },
+  { id:'banquet_fund', title:'景福宫宴会厅筹款', desc:'基础政治资金恢复速度 +35%，所有兵种部署冷却缩短 18%。', apply(b){ b.incomeMult += 0.35; b.cdMult *= 0.82; } },
+  { id:'minister_missing', title:'国防部长失踪混乱', desc:'敌军全员移速降低 12%，我方空输旅与白马炮兵伤害 +25%。', apply(b){ b.enemySlowMult *= 0.88; b.eliteDmgMult += 0.25; } },
+  { id:'patton_steel', title:'汉江大桥重装强化', desc:'M48A3巴顿坦克生命值 +35%，【白马越界增援】冷却减少 7 秒。', apply(b){ b.tankHpMult += 0.35; b.rCdReduce += 7; } }
+];
+
+/**
+ * =========================================================================
+ * 3. 定稿复古低饱和像素画引擎（integer pixelPen + 像素椭圆/准星）
+ * =========================================================================
+ */
+const winterPalette = [
+  { sky:['#23293f','#5d536c','#ae7c80','#f2b68c'], mist:'#a58a95', hill:'#746979', ridge:'#505365', far:'#74707c', city:'#585b6b', back:'#454e5d', stone:'#9a9089', roof:'#575d69', snow:'#c6b6a9', road:'#4f525b', lamp:'#ffd191', moon:[401,36,13] },
+  { sky:['#182d36','#34505d','#6c8383','#b2afa0'], mist:'#819590', hill:'#657b7c', ridge:'#4c666b', far:'#667c7c', city:'#50676d', back:'#3c555d', stone:'#919e94', roof:'#536c70', snow:'#c0c8b9', road:'#44565c', lamp:'#f4ca88', moon:[384,32,9] },
+  { sky:['#162338','#2e405a','#566e82','#94abb1'], mist:'#7e96a5', hill:'#5d7989', ridge:'#445d70', far:'#587382', city:'#445d70', back:'#334958', stone:'#839398', roof:'#526c79', snow:'#c1cfd0', road:'#3e5061', lamp:'#eab987', moon:[379,41,13] },
+  { sky:['#292638','#594257','#946273','#d49986'], mist:'#a0838e', hill:'#7c687a', ridge:'#594d63', far:'#736779', city:'#5d5368', back:'#443f53', stone:'#a29895', roof:'#555366', snow:'#cbbab5', road:'#514b56', lamp:'#ffd091', moon:[435,28,14] }
+];
+const sceneNames=['汉南洞','陆军本部','特战司令部','景福宫'];
+const sceneClocks=['19:00','22:10','23:45','01:10'];
+const cityPaint=[];
+let selectedReel=0;
+const docId=id=>document.getElementById(id);
+const motionQuiet=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function seeded(seed){
+  return function(){ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; };
+}
+function pixelPen(c){
+  function rect(x,y,w,h,color){
+    c.fillStyle=color;
+    c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));
+  }
+  function line(x,y,xx,yy,color){
+    x=Math.round(x); y=Math.round(y); xx=Math.round(xx); yy=Math.round(yy);
+    const dx=Math.abs(xx-x), dy=-Math.abs(yy-y), sx=x<xx?1:-1, sy=y<yy?1:-1;
+    let err=dx+dy;
+    for(;;){
+      rect(x,y,1,1,color);
+      if(x===xx&&y===yy)break;
+      const v=err*2;
+      if(v>=dy){err+=dy;x+=sx}
+      if(v<=dx){err+=dx;y+=sy}
+    }
+  }
+  function poly(points,color){
+    const ys=points.map(p=>p[1]);
+    for(let y=Math.ceil(Math.min(...ys));y<=Math.max(...ys);y++){
+      const xs=[], scan=y+.49;
+      points.forEach(([a,b],i)=>{const [u,v]=points[(i+1)%points.length]; if((b>scan)!==(v>scan))xs.push(a+(u-a)*(scan-b)/(v-b))});
+      xs.sort((a,b)=>a-b);
+      for(let i=0;i+1<xs.length;i+=2){const a=Math.ceil(xs[i]-.5), b=Math.ceil(xs[i+1]-.5); if(b>a)rect(a,y,b-a,1,color)}
+    }
+  }
+  // 像素阶梯椭圆（替代平滑 ctx.arc / ctx.ellipse）
+  function ellipse(cx, cy, rx, ry, color, dashed = false) {
+    const steps = Math.max(20, Math.round((rx + ry) * 2.2));
+    for (let i = 0; i < steps; i++) {
+      if (dashed && i % 3 === 0) continue;
+      const a = (i / steps) * Math.PI * 2;
+      rect(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, 1, 1, color);
+    }
+  }
+  // 像素炮击准星 [ + ]
+  function crosshair(cx, cy, color, blink) {
+    const x = Math.round(cx), y = Math.round(cy);
+    rect(x - 6, y - 3, 2, 1, color); rect(x - 6, y - 3, 1, 7, color); rect(x - 6, y + 3, 2, 1, color);
+    rect(x + 5, y - 3, 2, 1, color); rect(x + 6, y - 3, 1, 7, color); rect(x + 5, y + 3, 2, 1, color);
+    if (blink) {
+      rect(x - 2, y, 5, 1, color);
+      rect(x, y - 2, 1, 5, color);
+    }
+  }
+  return {rect, line, poly, ellipse, crosshair};
+}
+
+function paintCity(index){
+  if(cityPaint[index])return cityPaint[index];
+  const art=document.createElement('canvas'); art.width=WORLD_W; art.height=WORLD_H;
+  const c=art.getContext('2d'), {rect:R,line:L,poly:P}=pixelPen(c), p=winterPalette[index], random=seeded(76129+index*331), ri=(a,b)=>a+Math.floor(random()*(b-a+1));
+  const W=art.width, H=art.height;
+  const sky=c.createLinearGradient(0,0,0,139);
+  p.sky.forEach((v,i)=>sky.addColorStop(i/3,v)); R(0,0,W,H,sky);
+  for(let i=0;i<87;i++){const x=ri(0,W),y=ri(1,72); R(x,y,1,1,y<37?'#ead9c7aa':'#e8d8cf55')}
+  const [mx,my,rad]=p.moon;
+  for(let y=-rad;y<=rad;y++){const side=Math.floor(Math.sqrt(rad*rad-y*y)); R(mx-side,my+y,2*side+1,1,index===2?'#e0e8d4':'#ffe5b4')}
+  for(let i=0;i<8;i++){const x=ri(-rad/2,rad/2),y=ri(-rad/2,rad/2); R(mx+x,my+y,ri(1,4),1,'#a69aa450')}
+  for(let i=0;i<36;i++){const x=ri(-25,W),y=ri(12,88),w=ri(9,52); R(x,y,w,1,'#f5d1ca28'); if(i%3===0){R(x+4,y-1,w*.7,1,'#c8b4c333'); R(x+8,y+1,w*.7,1,'#b594a52e')}}
+  function mountain(top,amp,color,offset){for(let x=0;x<W;x++){const y=top+amp*Math.cos(x*.018+offset)+amp*.41*Math.sin(x*.053+offset)+2*Math.sin(x*.137); R(x,y,1,170-y,color)}}
+  mountain(85,13,p.mist,index); mountain(94,13,p.hill,.9+index*.7); mountain(102,11,p.ridge,1.9+index);
+  function skyline(base,height,col){
+    for(let x=-4;x<W;x+=ri(9,18)){
+      const w=ri(8,19),h=ri(9,height),y=base-h; R(x,y,w,h,col); R(x+2,y-2,w-5,2,col);
+      if(random()<.4)L(x+3,y-5,x+3,y,col);
+      for(let a=x+2;a<x+w-1;a+=3)for(let b=y+3;b<base-1;b+=4)if(random()<.35)R(a,b,ri(1,2),1,random()<.5?'#dab89399':'#abb5ad66');
+    }
+  }
+  R(0,130,W,45,p.back);
+  skyline(130,index===1?45:31,p.far); skyline(143,index===1?43:30,p.city);
+  function tower(x,base,top){
+    const wd=base-top; L(x,top,x,base,p.back); L(x,top+6,x-2,top+24,'#8a8190'); L(x,top+17,x+2,top+27,p.back); R(x-3,top+19,7,2,p.back); R(x-6,top+25,13,2,p.back); R(x-9,top+27,19,4,p.back); R(x-8,top+27,16,1,p.snow); R(x-6,top+31,13,3,p.back); R(x-2,top+34,5,wd-33,p.back); L(x-1,top+35,x-7,base,p.back); L(x+2,top+35,x+7,base,p.back); R(x-8,base,18,3,p.back); R(x,top,1,2,'#f8ad8a');
+  }
+  if(index===0)tower(366,100,19);
+  function roof(x,y,w,depth,col,snow=true){
+    P([[x-3,y],[x+w+3,y],[x+w-6,y-depth],[x+8,y-depth]],col);
+    L(x-2,y-1,x+w+2,y-1,snow?p.snow:p.roof); L(x+8,y-depth,x+w-6,y-depth,snow?p.snow:'#848591');
+    for(let k=5;k<w-6;k+=4)L(x+k,y-2,x+k+3,y-depth+1,'#323f4c80');
+    R(x-3,y,w+7,2,'#374350');
+  }
+  function windowBox(x,y,w,h,lit,frame='#4b545b'){
+    R(x-1,y-1,w+2,h+2,frame); R(x,y,w,h,lit?p.lamp:'#768c91'); R(x,y,w,2,lit?'#be957b':'#536975');
+    R(x+Math.floor(w/2),y,1,h,frame);
+    if(h>7){R(x,y+Math.floor(h*.56),w,1,frame); R(x+2,y+h-2,2,2,lit?'#b48b71':'#536974')}
+    R(x-2,y+h+1,w+4,1,p.snow);
+  }
+  function wall(x,y,w,h,col){
+    R(x+4,y-3,w,3,p.snow); R(x+w,y-2,5,h+2,p.roof); R(x,y,w,h,col); R(x,y,w,2,p.snow); R(x,y+2,w,2,p.roof);
+    for(let i=0;i<w*h/62;i++)R(x+ri(2,w-4),y+ri(5,h-2),ri(1,3),1,'#30363e28');
+  }
+  function fir(x,base,s,shadow,lit){
+    const h=Math.round(23*s); R(x-1,base-h,2,h,'#50616a');
+    for(let i=0;i<4;i++){const y=base-h+Math.round(i*h*.16),width=(3+i*1.6)*s; P([[x,y-4*s],[x-width,y+5*s],[x+width+1,y+5*s]],shadow); L(x,y-3*s,x-width+1,y+4*s,lit); R(x-width+1,y+4*s,Math.max(2,width*.8),1,'#c2c4b480')}
+  }
+  function bare(x,y,s){
+    const col=p.back; L(x,y,x+1,y-s,col); L(x+1,y-s*.4,x-5,y-s*.75,col); L(x-4,y-s*.68,x-7,y-s*.76,col); L(x-2,y-s*.57,x-2,y-s*.85,col); L(x,y-s*.52,x+7,y-s*.87,col); L(x+4,y-s*.73,x+4,y-s*.98,col); L(x+1,y-s,x-1,y-s-4,col);
+  }
+  function vent(x,y,w){R(x,y,w,6,p.roof); R(x,y,w,1,p.snow); for(let k=2;k<6;k+=2)R(x+2,y+k,w-4,1,'#384755')}
+  function sign(x,y,word,color,bg){
+    R(x,y,12,word.length*10+4,'#37434b'); R(x+1,y+1,10,word.length*10+2,bg); R(x+2,y+2,1,word.length*10,color+'70');
+    c.font='bold 9px "Noto Sans CJK KR",sans-serif'; c.textAlign='center';
+    [...word].forEach((ch,i)=>{c.fillStyle=color; c.fillText(ch,x+6,y+10+i*10)});
+  }
+  function house(x,base,w,h,k){
+    const y=base-h; wall(x,y,w,h,['#9b8b82','#999d92','#ad9583','#898e8d'][k%4]); roof(x,y,w,Math.max(5,w*.17),p.roof);
+    if(h>19)R(x+2,y+4,w-4,2,'#6f7473'); const count=Math.floor(w/13);
+    for(let j=0;j<count;j++)windowBox(x+4+j*12,y+8,7,Math.min(10,h-11),(j+k)%3!==0);
+    if(k%3===0){R(x+w-9,y-11,4,8,'#796c69'); R(x+w-10,y-12,6,2,p.snow)}
+  }
+  function shop(x,base,w,h,k){
+    const y=base-h; wall(x,y,w,h,['#a89c8d','#9f8a80','#929b91','#99929b'][k%4]);
+    for(let j=0;j<Math.floor((w-7)/13);j++)windowBox(x+5+j*13,y+6,8,8,(k+j)%4!==0);
+    R(x-2,base-18,w+4,5,['#917062','#597b77','#957d74','#6e7584'][k%4]); R(x-2,base-19,w+4,2,p.snow);
+    for(let z=1;z<w;z+=5)R(x+z,base-17,2,3,'#c6a88d');
+    for(let j=0;j<Math.floor((w-5)/12);j++)windowBox(x+4+j*12,base-12,9,9,true);
+    R(x+w-10,base-13,8,13,p.back); R(x+w-9,base-12,5,8,'#d7b78d');
+  }
+  function lattice(x,top,base){
+    L(x,top-9,x,top+4,p.back); R(x,top-9,1,2,'#f7ad91');
+    const bands=8, dy=(base-top)/bands;
+    for(let j=0;j<bands;j++){const w=1+j,y=top+j*dy,dark=j%2?p.back:'#9a8088';
+      L(x-w,y,x-w-1,y+dy,dark); L(x+w,y,x+w+1,y+dy,dark); L(x-w,y,x+w+1,y+dy,dark); L(x+w,y,x-w-1,y+dy,dark); L(x-w,y,x+w,y,dark); L(x-w-1,y,x-w-2,y+dy,p.snow)}
+    R(x-5,top+2*dy,11,2,p.back); R(x-7,top+4*dy,15,2,p.back);
+  }
+  function lamps(x,y){
+    R(x,y-28,2,28,p.back); L(x,y-29,x+6,y-30,p.back); R(x+4,y-30,6,2,p.back); R(x+4,y-28,6,1,'#ffdf9b'); R(x+5,y-27,4,1,'#f5c991');
+    P([[x+5,y-26],[x+9,y-26],[x+18,y],[x-6,y]],'#ffdc9f0c');
+  }
+  if(index===0){
+    for(let row=0;row<2;row++){let x=-11;while(x<W){const w=ri(15,28); house(x,136+row*15+ri(-4,4),w,ri(12,23),ri(0,6)); x+=w+ri(0,4)}}
+    shop(24,173,49,34,1); house(84,171,47,29,0); shop(144,173,46,39,2);
+    house(196,171,42,23,2); bare(247,174,25); house(289,170,52,30,2);
+    shop(364,174,58,38,0); shop(428,173,46,46,1); house(478,173,52,25,3);
+    sign(409,128,'다방','#ffd39d','#875956'); sign(460,118,'약국','#d0e3bf','#476c64');
+    for(const x of [79,135,350])fir(x,177,.86,'#495d60','#7b8b87');
+  }else if(index===1){
+    for(let x=-10;x<W;x+=42){const h=ri(23,46); wall(x,151-h,37,h,p.city); for(let j=2;j<32;j+=8)for(let y=155-h;y<146;y+=9)windowBox(x+j,y,4,4,ri(0,2)===0)}
+    const x=311,y=84,w=132; wall(x,y,w,86,p.stone); wall(x+18,y-5,77,5,'#808b82'); vent(x+54,y-11,19);
+    for(let j=0;j<9;j++){R(x+5+j*14,y+5,2,75,'#727d79'); for(let k=0;k<4;k++)windowBox(x+8+j*14,y+9+k*17,7,8,(j+2*k)%3>0)}
+    R(x+30,151,79,4,p.snow); for(let j=0;j<5;j++)R(x+33+16*j,155,3,14,'#657676');
+    shop(32,174,52,42,3); shop(98,174,58,53,2); shop(161,173,39,36,1); shop(211,172,57,34,3);
+    shop(456,172,44,40,0); sign(142,104,'극장','#ffcd8e','#875b50'); sign(202,130,'신문','#d5dfbe','#516866');
+    for(const x of [87,282,448])bare(x,178,25);
+  }else if(index===2){
+    for(let j=0;j<85;j++)fir(j*7-7,151+ri(0,8),ri(7,16)/10,'#405663','#748a8c');
+    lattice(379,19,156); L(377,68,340,150,'#677e89'); L(383,68,421,149,'#71818b');
+    for(let j=0;j<11;j++)fir(j*13-5,174,ri(11,18)/10,'#364e54','#71898a');
+    wall(158,140,78,33,p.stone); roof(157,141,79,7,p.roof); for(let j=0;j<4;j++)windowBox(165+j*17,150,10,9,j!==1);
+    wall(312,134,92,37,'#84918f'); roof(310,135,94,7,p.roof); for(let j=0;j<5;j++)windowBox(320+j*15,145,9,8,j%2===0);
+    wall(418,145,60,26,'#747e80'); vent(432,139,16);
+    P([[345,120],[361,129],[368,126],[359,134],[351,133]],'#b0c1bd'); L(355,125,361,118,'#8b9fa1'); R(355,133,2,4,'#687b80');
+    for(const x of [245,257,291,490,502,517])fir(x,178,ri(10,15)/10,'#3b5458','#819a97');
+    for(let x=78;x<470;x+=12){R(x,161,2,13,p.back); L(x,162,x+11,171,'#60727a'); L(x,171,x+11,162,'#60727a')}
+  }else{
+    const pine=(x,y,s)=>{R(x,y-20*s,3*s,20*s,'#594e55'); L(x,y-9*s,x-7*s,y-15*s,'#544857'); for(let j=0;j<4;j++){const w=(8-j)*s; P([[x-w,y-13*s-j*3*s],[x-w*.6,y-16*s-j*3*s],[x+w*.25,y-18*s-j*3*s],[x+w,y-14*s-j*3*s]],'#485458'); R(x-w*.65,y-16*s-j*3*s,w,1,p.snow)}};
+    for(let j=0;j<25;j++)pine(j*23,154,ri(1,2));
+    wall(0,150,540,26,p.stone); for(let y=154;y<175;y+=5){R(0,y,W,1,'#82797d'); for(let x=-13+(y%2)*8;x<W;x+=17)R(x,y+1,1,4,'#82797d')}
+    roof(0,149,540,6,p.roof);
+    function eaves(x,y,w,h){
+      const pts=[[x,y-4],[x+w*.12,y-3],[x+w*.31,y-h*.58],[x+w*.38,y-h],[x+w*.62,y-h],[x+w*.69,y-h*.58],[x+w*.87,y-3],[x+w,y-4],[x+w-3,y+2],[x+w*.74,y+7],[x+w*.25,y+7],[x+3,y+2]];
+      P(pts,'#424958'); for(let i=0;i<7;i++)L(...pts[i],...pts[i+1],p.snow);
+      for(let i=4;i<w-4;i+=4){const u=i/w,dy=u<.5?u:1-u; R(x+i,y+Math.round(dy*10),2,2,'#768183')}
+      for(let k=5;k<w-4;k+=4){const t=k/w,d=Math.min(t,1-t),rise=Math.max(0,Math.min(1,(d-.10)/.28)); L(x+k+(t<.5?2:-2),y-3-rise*(h-5),x+k,y+Math.min(4,Math.floor(d*10)),'#777b8466')}
+      R(x+w*.26,y+7,w*.48,2,'#4d716c'); for(let i=8;i<w-8;i+=7)R(x+i,y+3,2,2,'#a49879');
+    }
+    const bx=332; wall(bx-57,137,114,36,'#b2a29a'); for(let yy=141;yy<173;yy+=5){R(bx-57,yy,114,1,'#8d8282'); for(let k=0;k<8;k++)R(bx-55+k*16+(yy%2)*6,yy+1,1,4,'#8d8282')}
+    for(const dx of [-33,0,33]){const xx=bx+dx; R(xx-8,153,16,20,'#474650'); R(xx-6,149,12,7,'#474650'); R(xx-3,147,6,4,'#474650'); R(xx-5,155,10,17,'#785955'); R(xx,154,1,18,'#4b464f')}
+    R(bx-45,118,90,19,'#985f58'); for(let j=0;j<8;j++){R(bx-42+j*12,119,7,13,'#4f645e'); R(bx-41+j*12,121,5,6,j%2?'#d09973':'#b99b79')}
+    eaves(bx-65,118,130,23); R(bx-31,98,63,15,'#945d56'); for(let j=0;j<7;j++)R(bx-29+j*9,100,5,9,'#5f7769');
+    eaves(bx-50,98,100,23); R(bx-12,74,24,2,p.snow); R(bx-9,72,18,2,'#56616a');
+    for(const x of [153,204,438,473]){P([[x,148],[x-3,150],[x-3,156],[x,159],[x+3,156],[x+3,150]],'#dc8769'); R(x-1,151,2,5,'#ffcf8e'); R(x,159,1,3,'#c7896f')}
+  }
+  R(0,175,W,10,p.roof); R(0,175,W,2,p.snow);
+  for(let i=0;i<130;i++){const x=ri(0,W),y=ri(175,183); R(x,y,ri(2,8),1,random()<.6?p.snow:p.stone)}
+  R(0,183,W,3,p.snow); R(0,186,W,2,'#303c48'); R(0,188,W,42,p.road);
+  for(let i=0;i<680;i++)R(ri(0,W),ri(188,230),ri(1,5),1,random()<.55?'#d7d1bf19':'#17243126');
+  for(let x=-4;x<W;x+=34)R(x,202,15,1,'#c2b79b'); R(0,221,W,1,'#a49d93'); R(0,223,W,7,p.roof);
+  for(let i=0;i<175;i++)R(ri(0,W),ri(224,230),ri(1,6),1,'#c5c4b857');
+  for(const x of [65,227,411]){R(x,188,10,3,'#313f49'); for(let k=1;k<10;k+=3)R(x+k,189,1,1,'#849290')}
+  for(const x of [64,193,345,488]){lamps(x,182); for(let j=0;j<8;j++)R(x+ri(-4,12),ri(189,217),ri(2,7),1,'#e8b88335')}
+  if(index===0||index===1){
+    const x=index===0?313:282, y=177;
+    R(x-2,y,32,1,'#36424b'); P([[x,y-2],[x,y-10],[x+3,y-12],[x+24,y-12],[x+29,y-8],[x+29,y-2]],'#cdbca0');
+    R(x+2,y-10,22,5,'#6c8287'); for(let k=1;k<5;k++)R(x+k*5,y-10,1,5,'#d9caaa');
+    R(x+23,y-9,3,4,'#e5ce9d'); R(x+1,y-4,27,2,index===0?'#b57765':'#6e8980');
+    for(const a of [4,21]){R(x+a,y-3,5,4,'#36404b'); R(x+a+1,y-2,2,2,'#9a9d94')}
+    R(x+27,y-5,2,1,'#ffe7b3'); R(x+2,y-12,20,1,p.snow);
+  }
+  if(index===0){
+    R(251,160,22,14,'#726c67'); R(252,161,20,8,'#d2a077'); R(253,162,18,6,'#f1c88d');
+    R(251,167,22,2,'#877865'); R(252,170,20,4,'#a58d74'); for(let k=0;k<3;k++)R(256+k*6,163,1,6,'#7e7568');
+    P([[248,162],[252,157],[271,157],[276,162]],'#a16f62'); R(250,161,25,1,p.snow);
+    R(255,165,2,2,'#ba7d5e'); R(266,164,3,3,'#b88265'); R(248,173,5,2,'#7c857b');
+    for(let x=108;x<131;x+=5){L(x,164,x+2,166,'#776e71'); R(x,165,2,4,'#8d8691')}
+  }
+  if(index!==3){
+    const anchors=[[-3,91],[154,108],[333,101],[543,94]];
+    for(let j=0;j<3;j++){const [a,b]=anchors[j],[e,f]=anchors[j+1]; for(let x=a;x<=e;x++){const u=(x-a)/(e-a),y=b+(f-b)*u+11*4*u*(1-u); R(x,y,1,1,'#3f495a'); R(x,y+3,1,1,'#525866')}}
+    for(const [x,y] of anchors.slice(1,3)){R(x,y-4,2,177-y,p.back); R(x-5,y-1,12,2,p.back); R(x-4,y-3,2,2,p.snow); R(x+5,y-3,2,2,p.snow)}
+  }
+  cityPaint[index]=art; return art;
+}
+
+const faces={
+  chun:{bg:'#536563',rim:'#a1aaa0',coat:'#57665a',hair:'bald',jaw:2,brow:1},
+  roh:{bg:'#72616a',rim:'#c09984',coat:'#63665a',hair:'part',jaw:0,brow:0},
+  heo:{bg:'#485f69',rim:'#8da5a0',coat:'#3d4e5a',hair:'shades',jaw:1,brow:0},
+  jeong:{bg:'#776d67',rim:'#b8aa94',coat:'#676453',hair:'silver',jaw:-1,brow:1},
+  kim_jg:{bg:'#50646f',rim:'#94a7a6',coat:'#475a62',hair:'helmet',jaw:1,brow:2},
+  jbj:{bg:'#476670',rim:'#88a59e',coat:'#435e65',hair:'beret',jaw:0,brow:2},
+  kim_or:{bg:'#615f70',rim:'#a59aa8',coat:'#475967',hair:'crop',jaw:-1,brow:2},
+  jang:{bg:'#79544f',rim:'#bc9277',coat:'#595d52',hair:'cap',jaw:2,brow:3},
+  jang_rage:{bg:'#853f44',rim:'#d2846f',coat:'#63564c',hair:'cap',jaw:2,brow:4}
+};
+const facePlates=new Map();
+function getFacePlate(who, tick=0) {
+  const key = who + '-' + (who === 'chun' && Math.floor(tick / 18) % 3 === 0 ? 1 : 0);
+  if (!facePlates.has(key)) {
+    const tex = document.createElement('canvas'); tex.width = 56; tex.height = 56;
+    const c = tex.getContext('2d'), {rect:R,line:L,poly:P} = pixelPen(c);
+    const f=faces[who]||faces.chun, h=f.hair, ink='#303944', skin=who==='jang_rage'?'#db9275':'#dfa987', light='#f3c6a0', shade='#b67e6d', deep='#865f5e', j=f.jaw;
+    R(0,0,56,56,f.bg);
+    for(let y=0;y<56;y+=3)R(0,y,56,1,'#151c2726');
+    for(let k=0;k<16;k++)L(k*5,0,k*5-34,55,'#bbc8af10');
+    R(0,0,2,56,f.rim); R(3,2,7,1,f.rim); R(3,3,1,5,f.rim);
+    P([[0,56],[2,48],[10,44],[19,41],[21,36],[36,35],[38,41],[48,44],[55,49],[56,56]],ink);
+    P([[2,56],[4,49],[17,43],[22,40],[37,41],[49,45],[54,51],[55,56]],f.coat);
+    P([[20,41],[25,39],[34,39],[38,42],[32,52],[29,56],[26,50]],'#c9b79c');
+    P([[25,42],[29,45],[26,49],[20,43]],'#e0d2ba'); P([[30,45],[35,41],[37,44],[33,49]],'#acaa99');
+    P([[28,45],[31,45],[32,47],[30,49],[32,56],[27,56],[28,49],[27,47]],ink);
+    P([[5,48],[19,41],[17,47],[23,48],[22,50],[28,56],[3,56]],f.coat);
+    L(18,44,14,47,'#95a08a'); L(16,49,25,55,'#95a08a'); L(38,45,41,49,'#93a18b');
+    R(5,47,8,2,h==='shades'?'#63757b':'#d9ba7f'); R(42,46,7,2,h==='shades'?'#63757b':'#d9ba7f');
+    if(h!=='shades'){R(39,51,3,2,'#a7685d'); R(42,51,3,2,'#d4b57e'); R(45,51,3,2,'#8da89c')}
+    P([[21,31],[34,32],[35,39],[32,43],[26,43],[21,39]],shade); P([[23,33],[35,33],[34,38],[27,40],[22,37]],deep);
+    P([[17,14],[19,9],[25,7],[33,7],[39,10],[42,16],[42,27],[40,33],[36+j,38],[29,40],[22,38],[17,33],[15,27],[14,20]],ink);
+    P([[17,16],[20,10],[25,8],[33,8],[39,11],[41,17],[40,29],[38,33],[35+j,37],[29,39],[23,36],[19,31],[16,25]],skin);
+    P([[17,17],[21,11],[26,9],[32,9],[34,11],[27,12],[23,16],[21,22],[18,23]],light);
+    P([[37,12],[40,16],[40,27],[38,31],[35+j,36],[29,38],[23,35],[22,33],[28,35],[34,34],[37,30],[38,23]],shade);
+    P([[19,22],[23,21],[26,22],[25,25],[21,26]],'#cf977e');
+    R(14,22,4,7,shade); R(15,22,3,3,skin); R(16,25,1,2,deep); R(40,21,2,6,shade);
+    L(30,23,29,28,'#be866e'); R(28,28,5,2,shade); R(31,26,2,2,light); R(29,30,3,1,'#9e6b60');
+    if(h==='bald'){R(17,16,2,6,'#53504b'); R(39,15,2,5,'#5b514a'); R(23,12,5,2,'#f6d1a9'); R(27,11,3,1,'#f6d1a9')}
+    if(['part','silver','shades','crop'].includes(h)){
+      const hair=h==='silver'?'#b6b6a9':'#3b4248', edge=h==='silver'?'#d8d3be':'#66706f';
+      P([[15,22],[15,15],[18,10],[23,7],[31,6],[37,8],[41,12],[42,18],[39,19],[37,15],[34,12],[26,14],[23,16],[19,17],[18,22]],hair);
+      L(19,12,27,8,edge); L(23,12,32,9,edge); L(32,9,38,12,edge); R(17,18,2,6,hair);
+      if(h==='crop')for(let x=20;x<37;x+=3)R(x,14,1,2,hair);
+    }
+    if(h==='helmet'){P([[15,18],[16,12],[19,8],[25,6],[34,6],[40,9],[43,15],[44,18]],'#d6d8c7'); R(15,17,29,2,'#828d89'); R(20,10,5,1,'#faf0d6'); R(29,8,4,5,'#9c665b'); L(40,19,38,31,'#766b60')}
+    if(h==='beret'){P([[13,16],[16,12],[25,7],[37,6],[42,8],[43,12],[37,16],[20,19]],'#303b48'); L(17,12,32,7,'#6c7880'); R(36,9,3,3,'#dbb673')}
+    if(h==='cap'){P([[13,13],[15,9],[21,6],[34,5],[41,8],[43,12],[39,16],[19,17]],ink); P([[15,12],[17,10],[24,7],[34,7],[39,9],[40,12],[36,14],[19,15]],'#677461'); R(19,14,21,2,'#b8a478'); P([[18,16],[39,15],[44,16],[36,19],[20,18]],'#353d42'); R(29,9,3,3,'#e7c98a')}
+    const b=f.brow; L(20,20,26,20+Math.min(2,b),ink); L(33,21+Math.min(1,b),38,19,ink);
+    if(h==='silver'||h==='shades'){
+      const lens=h==='shades'?'#354958':'#969e97'; R(18,22,10,5,ink); R(31,21,9,5,ink); R(27,23,4,1,ink);
+      R(19,23,7,3,lens); R(32,22,6,3,lens); R(20,23,3,1,'#b8c4ba'); R(33,22,3,1,'#b8c4ba');
+      if(h==='silver'){R(23,24,2,2,ink); R(34,23,2,2,ink)}
+    }else{R(21,23,5,2,'#efc6a6'); R(24,23,2,2,ink); R(33,22,4,2,'#efc6a6'); R(34,22,2,2,ink)}
+    if(h==='cap'){P([[25,32],[29,31],[34,31],[35,33],[33,35],[27,35]],'#7e4e4b'); R(27,32,6,1,'#eed9b7')}
+    else{L(25,32,32,32,h==='bald'?'#8d5e56':'#805950'); R(28,33,5,1,'#d7937b'); R(27,35,4,1,'#e1b08c')}
+    if(who==='chun'&&key.endsWith('-1')){R(24,9,1,5,'#fff1c4'); R(22,11,5,1,'#fff1c4')}
+    if(who==='jang_rage'){L(38,17,40,15,'#c47061'); R(42,11,2,1,'#faad79')}
+    facePlates.set(key, tex);
+  }
+  return facePlates.get(key);
+}
+function drawPixelPortrait(canvas, who, tick=0){
+  const key = who + '-' + (who === 'chun' && Math.floor(tick / 18) % 3 === 0 ? 1 : 0);
+  if (canvas.dataset.plate === key) return;
+  const tex = getFacePlate(who, tick);
+  if (canvas.width !== 56 || canvas.height !== 56) { canvas.width = 56; canvas.height = 56; }
+  canvas.getContext('2d').drawImage(tex, 0, 0);
+  canvas.dataset.plate = key;
+}
+
+function drawUnitSprite(ctx, u, tick){
+  ctx.save();
+  const dir = u.team === 'player' ? 1 : -1;
+  const bodyRecoil = (u.recoilTimer > 0 && (u.isTank || u.isMortar)) ? -dir * 2 : 0;
+  const sway = u.parachuting ? Math.round(Math.sin(tick * 0.14 + u.x) * 3) : 0;
+  ctx.translate(Math.round(u.x + bodyRecoil + sway), Math.round(u.y));
+  ctx.scale(dir, 1);
+
+  const {rect:R,line:L,poly:P} = pixelPen(ctx);
+  const step = u.animFrame % 2, flash = u.hitFlash > 0, fire = u.fireFlash > 0;
+  const ink = VINT.ink, skin = flash ? '#fff4d1' : '#dfb088', tag = u.team === 'player' ? '#a3c9b3' : '#d69287', team = u.team === 'player';
+
+  // 空输旅伞降演出（带阴影与像素描边降落伞）
+  if (u.parachuting) {
+    L(-7, -28, -2, -16, '#a9b8b5'); L(7, -28, 2, -16, '#a9b8b5'); L(0, -30, 0, -16, '#a9b8b5');
+    P([[-10,-28],[-7,-35],[0,-37],[7,-35],[10,-28]], ink);
+    P([[-9,-28],[-6,-34],[0,-36],[6,-34],[9,-28]], '#d6d3be');
+    R(-6,-33,12,2,'#889e92'); R(-3,-35,6,1,VINT.ivory);
+  } else {
+    R(-6,0,13,2,VINT.shadow);
+  }
+
+  if (u.type === 'hero_jeep') {
+    R(-15,-2,30,3,'#29354080'); R(-14,-9,30,6,ink); R(-14,-10,20,5,flash?'#fff1d0':'#8b9677'); R(6,-9,10,5,'#73816f'); R(-14,-6,30,2,'#a7a488');
+    for(const x of [-12,7]){R(x,-6,7,6,ink); R(x+2,-5,3,3,'#8c9790'); R(x+3,-4,1,1,'#47545a')}
+    R(-12,-13,3,4,'#64776c'); R(-6,-14,7,5,'#57695d'); R(-5,-18,5,5,skin); R(-4,-18,3,1,'#f7d6a3'); R(-1,-16,2,2,skin);
+    L(6,-10,4,-17,'#bcc6b4'); R(3,-17,3,1,'#e0d7b7'); R(6,-12,4,2,'#718d91'); R(12,-8,3,2,'#f4d496'); R(-14,-8,2,2,'#ce826a'); R(-3,-8,4,1,tag);
+    if(fire){R(15,-10,4,2,'#ffd795'); R(19,-10,1,1,'#eea16c')}
+    if(Math.floor(tick/11)%3===0){R(-4,-22,1,5,'#fff1b9'); R(-6,-20,5,1,'#fff1b9')}
+  } else if (u.isTank) {
+    const big=u.isJang, hot=big&&u.phase2;
+    if(big) ctx.scale(1.4,1.4);
+    const body=flash?'#f6ebc7':hot?'#a4574f':team?'#879579':'#76818a', top=hot?'#ce7962':team?'#b2b295':'#9eaba8';
+    P([[-16,-6],[-13,-8],[12,-8],[16,-5],[13,0],[-12,0]],ink); R(-12,-5,25,4,'#47565d');
+    for(let x=-11;x<13;x+=5){R(x,-5,4,3,top); R(x+1,-4,2,2,ink); R(x+step,-1,2,1,'#7b8989')}
+    P([[-16,-7],[-12,-11],[7,-12],[15,-9],[16,-6],[-14,-5]],body); R(-11,-11,17,1,top); R(-8,-8,3,2,tag); R(3,-8,7,1,'#536466');
+    P([[-8,-11],[-7,-15],[-2,-17],[5,-16],[9,-13],[7,-11]],body); R(-4,-16,8,1,top); R(5,-14,14-(fire?2:0),2,ink); R(9,-14,8,1,top);
+    if(big){
+      R(-8,-23,1,10,'#c1bbb0'); R(-7,-23,6,4,hot?'#cf8263':'#b36d63');
+      if(hot){
+        R(-11,-20-Math.floor(tick/5)%4,2,2,VINT.ivory);
+        R(1,-22-Math.floor((tick+3)/5)%4,2,2,VINT.ivory);
+        R(6,-23,4,1,VINT.coral); R(8,-25,1,4,VINT.coral);
+      }
+    }
+    if(fire){R(18,-15,4,3,'#ffd891'); R(21,-14,3,1,'#cf8263')}
+    if(u.muzzleSmoke > 0){
+      const s = 4 - u.muzzleSmoke;
+      R(18+s,-17-s,3+s,3+s,'#f2eddc99');
+    }
+  } else {
+    if(u.isBoss) ctx.scale(1.18,1.18);
+    const type=u.type, agent=type==='kc_agent', blue=['swc_elite','boss_jbj','boss_kim_or'].includes(type), pale=['mp_white','boss_kim_jg'].includes(type);
+    const coat=flash?'#f8e4c2':agent?'#475662':blue?'#627887':team?'#82937b':'#7d8992', head=flash?'#f9e6cd':pale?'#dae1cb':type==='boss_jeong'?'#aeb2a9':agent||blue||type==='airborne1'?'#34404d':'#5d716c';
+    const saluting = u.saluteTimer > 0 && team;
+
+    P([[-5,-11],[-3,-13],[-3,-17],[-2,-19],[1,-20],[4,-19],[5,-16],[5,-13],[4,-12],[6,-10],[5,-4],[2,-2],[-4,-3]],ink);
+    if (saluting) { R(-2,-5,2,5,ink); R(1,-5,2,5,ink); }
+    else { R(-3-step,-5,3,5,ink); R(1+step,-4,2,4,ink); R(-3-step,-1,3,1,'#8c948c'); R(1+step,0,3,1,ink); }
+    P([[-4,-11],[-2,-13],[2,-13],[5,-10],[4,-4],[-4,-4]],coat); R(-4,-11,2,4,'#a3ab97'); R(-3,-6,7,1,'#404e53'); R(0,-6,1,1,'#d3b486');
+    R(-3,-16,6,5,skin); R(2,-14,2,2,skin); R(1,-15,1,1,ink); R(-3,-14,2,2,'#b1836f');
+    if(agent){R(-3,-17,6,2,ink); R(0,-15,3,1,ink); P([[-4,-10],[-2,-12],[0,-10],[-1,-5]],'#677882')}
+    else{P([[-4,-16],[-3,-18],[0,-19],[3,-18],[4,-16],[2,-15],[-4,-15]],head); R(-2,-18,3,1,pale?'#f1e8ce':'#8d9b8b'); if(pale)R(1,-17,1,2,'#b97462')}
+    R(-4,-10,2,2,tag);
+
+    if (saluting) {
+      // W技能：清晰立正敬礼动作帧
+      L(2,-10,5,-15,coat); R(3,-16,3,2,skin);
+    } else if (type === 'boss_kim_or') {
+      // 金五郎双枪演出
+      R(3,-11,5,2,ink); R(2,-7,5,2,ink); R(1,-10,2,2,skin);
+      if(fire){ R(8,-12,3,2,'#ffd891'); R(7,-8,3,2,'#f4a572'); }
+    } else {
+      R(2,-10,6,2,ink); R(0,-10,3,2,skin);
+      if(type==='g30_inf'){P([[4,-12],[7,-12],[7,-5],[5,-3],[4,-5]],'#889b9e'); R(5,-11,1,5,'#bac6ba')}
+      if(type==='div9_mortar'){R(-6,-12,3,7,'#586957'); L(3,-7,7,-12,'#a9b1a3'); L(4,-7,8,-12,ink)}
+      if(fire){R(8,-11,3,2,'#ffd895'); R(11,-10,1,1,'#f4a572')}
+      if(u.muzzleSmoke > 0 && type==='div9_mortar'){R(7,-15,4,4,'#f2eddc99')}
+    }
+  }
+  if(u.stunTimer>0){R(-3+Math.floor(tick/5)%4,-22,2,1,'#a1d6d3'); R(4-Math.floor(tick/5)%4,-24,1,2,'#a1d6d3')}
+  ctx.restore();
+}
+
+function renderUnitIcons(){
+  Object.keys(PLAYER_UNITS).forEach(id=>{
+    const c=docId('icon_'+id), vehicle=id==='patton'||id==='hero_jeep';
+    c.width=vehicle?39:19; c.height=vehicle?24:23;
+    drawUnitSprite(c.getContext('2d'),{team:'player',type:id,x:vehicle?16:7,y:21,animFrame:0,hitFlash:0,fireFlash:0,stunTimer:0,isTank:id==='patton',saluteTimer:0,recoilTimer:0,muzzleSmoke:0},0);
+  });
+}
+
+function drawStreetFurniture(index){
+  const p = winterPalette[index], {rect:R,line:L,poly:P} = pixelPen(ctx);
+  const col = game.captureOwner === 'player' ? '#80b4a2' : (game.captureOwner === 'enemy' ? '#c8877b' : '#c4a47e');
+  const y = GROUND_Y;
+
+  // 1. 四关差异化中场战略要害（遵循 V2 阴影 + #26323c 描边 + p.snow 雪帽语法）
+  if (index === 0) {
+    R(260,y-1,22,3,'#34424a99'); R(263,y-24,14,24,'#344552'); R(264,y-23,12,22,col);
+    R(265,y-21,10,3,'#f4d89d'); R(265,y-17,10,14,'#566d75'); R(266,y-16,8,11,'#b3c4b5');
+    R(267,y-16,1,10,'#dae0c4'); R(270,y-17,1,13,col); R(272,y-14,2,5,'#506169'); R(266,y-4,8,2,'#849891');
+    R(262,y-25,16,2,p.snow); R(264,y-26,12,1,p.snow); L(269,y-26,269,y-31,p.back);
+  } else if (index === 1) {
+    R(251,y-1,38,3,VINT.shadow);
+    R(253,y-16,26,13,VINT.ink); R(254,y-15,24,11,col); R(254,y-16,24,1,p.snow);
+    R(279,y-12,9,9,VINT.ink); R(279,y-11,8,7,'#4f6368'); R(281,y-10,5,4,'#b3c4b5');
+    R(256,y-13,8,5,'#2e3c44'); R(266,y-13,8,5,p.lamp);
+    for(const wx of [258,278]){R(wx,y-5,5,5,VINT.ink); R(wx+1,y-4,3,3,'#8c9790')}
+    L(262,y-16,262,y-31,'#a9b8b5'); L(257,y-27,267,y-27,'#a9b8b5'); R(261,y-32,3,2,game.tick%20<10?p.lamp:VINT.coral);
+  } else if (index === 2) {
+    R(253,y-1,34,3,VINT.shadow);
+    R(256,y-15,28,15,VINT.ink); R(257,y-14,26,13,'#3c4e56'); R(259,y-12,22,10,col);
+    R(261,y-10,8,5,'#233038'); R(271,y-10,8,5,p.lamp);
+    R(255,y-16,30,2,p.snow);
+    L(270,y-16,270,y-34,'#a9b8b5'); P([[265,y-30],[275,y-30],[270,y-24]],'#b0c1bd');
+  } else {
+    R(251,y-1,38,3,VINT.shadow);
+    R(253,y-15,26,12,VINT.ink); R(254,y-14,24,10,col); R(254,y-15,24,1,p.snow);
+    R(279,y-12,9,9,VINT.ink); R(279,y-11,8,7,'#5d5368'); R(281,y-10,5,4,p.lamp);
+    for(const wx of [258,278]){R(wx,y-5,5,5,VINT.ink); R(wx+1,y-4,3,3,'#8c9790')}
+    R(262,y-19,8,4,VINT.ink);
+    P([[260,y-18],[254,y-22],[254,y-14]],'#d9c6a0');
+    P([[272,y-18],[278,y-22],[278,y-14]],'#d9c6a0');
+  }
+
+  // 2. 人行道左右岗亭
+  function gatehouse(x, color, right){
+    R(x-2,y-1,36,3,'#303d4980'); R(x,y-29,31,29,p.stone); R(x+1,y-25,28,2,p.roof);
+    R(x+4,y-21,10,10,'#485661'); R(x+5,y-20,8,8,p.lamp); R(x+9,y-20,1,8,p.roof); R(x+5,y-16,8,1,p.roof);
+    R(x+18,y-20,9,20,'#4b5960'); R(x+19,y-18,6,9,'#92a7a6'); R(x+24,y-7,1,1,'#d0bf95');
+    R(x-2,y-30,35,2,p.snow); R(x+1,y-32,28,2,p.roof); R(x-1,y-27,32,1,p.roof);
+    for(let j=0;j<4;j++)R(x+2+j*3,y-6+(j%2)*2,2,1,p.roof);
+    const f=x+(right?22:7); L(f,y-44,f,y-30,'#c7c2ac'); R(f+1,y-44,9,4,color); R(f+5,y-43,5,1,'#e3d9b580');
+  }
+  gatehouse(3,'#88b2a4',false);
+  gatehouse(WORLD_W-35,'#b97a72',true);
+
+  // 3. 公路两端沙袋 + 捷克拒马 + 闪烁警示灯（严格墨线描边与雪帽）
+  function drawBarricade(bx, hpRatio, broken) {
+    if (broken) {
+      R(bx-5, 198, 6, 3, '#6b5e53'); R(bx+2, 206, 7, 3, '#5c5047'); R(bx-4, 214, 6, 3, '#6b5e53');
+      L(bx-3, 200, bx+5, 204, VINT.ink); L(bx-4, 212, bx+4, 215, VINT.ink);
+      return;
+    }
+    for (let row = 0; row < 3; row++) {
+      const by = 195 + row * 9;
+      R(bx-5, by+2, 11, 2, VINT.shadow);
+      R(bx-5, by-3, 11, 6, VINT.ink);
+      R(bx-4, by-1, 9, 3, '#8d7d6b');
+      R(bx-3, by-2, 7, 2, '#a4937e');
+      R(bx-3, by-3, 7, 1, p.snow);
+      if (hpRatio > 0.35) {
+        L(bx-5, by+3, bx+5, by-3, VINT.ink);
+        L(bx-5, by-3, bx+5, by+3, VINT.ink);
+        R(bx-1, by-1, 2, 2, '#94a3b8');
+      }
+    }
+    // 顶部琥珀色警示灯
+    const blink = Math.floor(game.tick / 18) % 2 === 0;
+    R(bx-1, 190, 3, 3, VINT.ink);
+    R(bx, 191, 1, 1, blink ? VINT.gold : VINT.rust);
+  }
+  drawBarricade(28, game.playerBaseHp / game.playerBaseMaxHp, false);
+  drawBarricade(WORLD_W - 28, game.enemyBaseHp / game.enemyBaseMaxHp, game.rightBarricadeBroken);
+
+  // 4. 第二关燃烧吉普
+  if (index === 1) {
+    const x=355, ground=GROUND_Y-2, phase=motionQuiet?0:Math.floor(game.tick/8)%3;
+    R(x-10,ground-2,21,3,'#37434b'); P([[x-11,ground-3],[x-10,ground-8],[x-2,ground-8],[x+2,ground-11],[x+7,ground-8],[x+10,ground-5],[x+10,ground-2]],'#555854');
+    R(x-8,ground-3,4,4,'#2f3b42'); R(x+5,ground-3,4,4,'#2f3b42');
+    P([[x-3,ground-6],[x-5,ground-10],[x-2,ground-9],[x+1,ground-14-phase],[x+3,ground-9],[x+5,ground-12],[x+6,ground-6]],VINT.fire);
+    R(x,ground-10,2,4,VINT.gold);
+  }
+
+  // 5. 逃跑的国防部长卢载铉（含探照灯追踪）
+  if (game.ministerX > -15 && game.ministerX < WORLD_W + 15) {
+    const x = Math.round(game.ministerX);
+    // 追踪探照灯光束
+    ctx.fillStyle = '#ffe5b414';
+    ctx.beginPath(); ctx.moveTo(x+2, y); ctx.lineTo(x-16, 20); ctx.lineTo(x+20, 20); ctx.closePath(); ctx.fill();
+
+    const runStep = Math.floor(game.tick / 5) % 2;
+    R(x-1, y-15, 7, 15, VINT.ink);
+    R(x, y-10, 5, 6, '#69727d'); R(x+1, y-14, 4, 4, '#d8ab89');
+    R(x, y-15, 4, 2, '#4c5059');
+    R(x-1+runStep, y-4, 2, 4, '#344451'); R(x+4-runStep, y-4, 2, 3, '#344451');
+    R(x+5, y-8, 3, 4, '#6b5040');
+    ctx.fillStyle = p.lamp; ctx.textAlign = 'center'; ctx.font = 'bold 7px sans-serif';
+    ctx.fillText('卢部长：先去美军司令部！', x+2, y-19);
+  }
+
+  if (index === 3) {
+    const x = Math.round(game.heliX);
+    P([[x,47],[x+4,44],[x+12,43],[x+18,47],[x+14,50],[x+4,50]],'#353747');
+    R(x+15,46,13,2,'#464455'); R(x+25,43,2,5,'#464455'); R(x+4,45,3,2,'#8e858c'); R(x-3+game.tick%3,41,25,1,'#98929b'); R(x+9,42,1,2,'#5c5a68');
+  }
+}
+
+function atmosphere(index, cover){
+  const time=motionQuiet?0:game.tick/60, {rect:R}=pixelPen(ctx);
+  if(index>0){
+    for(const [x,offset] of [[102,1.8],[452,3.2]]){
+      const drift=motionQuiet?0:Math.sin(time*.28+offset)*22;
+      const beam=ctx.createLinearGradient(0,10,0,139); beam.addColorStop(0,'#ecdfab00'); beam.addColorStop(.75,'#eeddba0b'); beam.addColorStop(1,'#ffebc110');
+      ctx.fillStyle=beam; ctx.beginPath(); ctx.moveTo(x,135); ctx.lineTo(x+drift-19,14); ctx.lineTo(x+drift+12,14); ctx.closePath(); ctx.fill();
+    }
+  }
+  const lights=[[366,19],[146,107],[379,10],[331,74]][index];
+  if(Math.cos(time*2.3)>.1)R(lights[0],lights[1],1,1,index===3?'#ffe5a1':'#ffb18e');
+  for(const x of index===0?[99,311]:index===1?[117,370]:index===2?[173,438]:[]){
+    const base=index===0?133:index===1?109:136;
+    for(let j=0;j<7;j++){const u=(time*2+j*1.9)%11; R(x-2+Math.round(Math.sin(u*.5)*2+u*.28),base-u,1+Math.floor(u/4),1,'#ded5c140')}
+  }
+  if(cover&&!motionQuiet){
+    for(let j=0;j<49;j++){const x=(j*137.13+WORLD_W-(time*(3+(j%5)))%WORLD_W)%WORLD_W, y=(j*42.7+time*(3+j%4))%WORLD_H; R(x,y,1,1,j%4===0?'#eee9d3aa':'#eee9d366')}
+  }
+}
+
+function drawSkillIcons(){
+  const glyphs={
+    Q:['....aaaaaa....','..aabbbbbbaa..','.abbbaaaabbba.','abba......abba','abb........abb','.aa........aa.','.....aaaa.....','....abbcba....','...abbccbba...','..abbccccbba..','..abbbccbbba..','..abbbbbbbba..','..aaaaaaaaaa..'],
+    W:['......c.......','.....ccc......','....bcacb.....','...bcaaacb....','.bbbbaaabbbb..','..bcaaaaaacb..','...bcaaaacb...','....caaacb....','...caaacaac...','...ccbbbbbcc..','...bb....bbb..','...bba..abb...','....b....b....'],
+    E:['.........cc...','..cccccccbcc..','.caaaaaaaaac..','.cbaaaaaaabc..','.cabaaaababc..','.caabbbbaabc..','.caaabbaaaac..','.caaabbbaaac..','.caabaaaabac..','.cababbaaabc..','.cbbbbccbbbc..','..ccccccccc...','..............'],
+    R:['.....aa..a....','....abcaab....','...abbbaba....','..abbbbbba....','.abacbbbbba...','.acbbabbbba...','..aabbbabba...','....abbbbaa...','...abbbba.....','..abbbbba.....','..abbbbbba....','.acccccccca...','.aaaaaaaaaa...']
+  };
+  for(const [name,rows] of Object.entries(glyphs)){
+    const c=docId('artSkill'+name), pen=c.getContext('2d');
+    const colors={a:'#ddbd8a',b:name==='Q'?'#9fb6a3':'#a78f7a',c:name==='E'?'#d48872':'#edc98e'};
+    rows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=='.'){pen.fillStyle=colors[ch]; pen.fillRect(x+1,y+1,1,1)}}));
+  }
+}
+function labelScene(index){
+  docId('sceneCaption').textContent=sceneNames[index];
+  docId('shotTime').textContent=sceneClocks[index];
+  docId('camN').textContent=String(index+1).padStart(2,'0');
+}
+function selectReel(index){
+  selectedReel=index; labelScene(index);
+  [...docId('reels').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+  docId('startCampaignBtn').firstChild.textContent=index?'从第一关开始 ':'开始战役 ';
+}
+function wirePresentation(){
+  drawSkillIcons();
+  for(let i=0;i<4;i++){
+    const b=document.createElement('button'); b.className='reel';
+    b.innerHTML='<canvas width="120" height="58" aria-hidden="true"></canvas><span><small>REEL 0'+(i+1)+'</small><b>'+sceneNames[i]+'</b></span>';
+    b.setAttribute('aria-label','预览'+sceneNames[i]+'场景'); b.onclick=()=>selectReel(i); docId('reels').append(b);
+    const brush=b.firstChild.getContext('2d'); brush.imageSmoothingEnabled=false; brush.drawImage(paintCity(i),185,45,305,147,0,0,120,58);
+  }
+  selectReel(0);
+  let held=false;
+  const guide=docId('manual'); docId('manualBtn').onclick=()=>{ held=game.running&&!game.paused; if(held)game.paused=true; guide.showModal(); };
+  docId('manualClose').onclick=()=>guide.close();
+  guide.addEventListener('close',()=>{if(held&&game.running)game.paused=false; held=false});
+  window.addEventListener('keydown',e=>{if(guide.open&&['1','2','3','4','5','6','q','w','e','r',' '].includes(e.key.toLowerCase()))e.stopImmediatePropagation()},true);
+  docId('startCampaignBtn').addEventListener('click',()=>{
+    document.body.classList.remove('at-title');
+    docId('monitorLabel').textContent='战场监视器'; docId('monitorCode').textContent='FIELD MONITOR　/　CH 05';
+  });
+}
+
+/**
+ * =========================================================================
+ * 4. 离屏持久化战痕图层（Decal Canvas）
+ * =========================================================================
+ */
+const decalCanvas = document.createElement('canvas');
+decalCanvas.width = WORLD_W; decalCanvas.height = WORLD_H;
+const decalCtx = decalCanvas.getContext('2d');
+decalCtx.imageSmoothingEnabled = false;
+
+function clearDecals() { decalCtx.clearRect(0, 0, WORLD_W, WORLD_H); }
+function stampTrack(x, y, isBig) {
+  const rx = Math.round(x), ry = Math.round(y);
+  if (ry < 188 || ry > 224) return;
+  decalCtx.fillStyle = '#202b3358';
+  if (isBig) { decalCtx.fillRect(rx-2, ry-2, 3, 1); decalCtx.fillRect(rx-2, ry+1, 3, 1); }
+  else { decalCtx.fillRect(rx-1, ry-1, 2, 1); decalCtx.fillRect(rx-1, ry+1, 2, 1); }
+}
+function stampCrater(x, y, big=false) {
+  const rx = Math.round(x), ry = Math.max(191, Math.min(220, Math.round(y)));
+  decalCtx.fillStyle = '#202830a8';
+  decalCtx.fillRect(rx-(big?5:3), ry-1, big?10:6, 3);
+  decalCtx.fillStyle = '#2b343d90';
+  decalCtx.fillRect(rx-(big?3:2), ry-2, big?6:4, 1);
+  decalCtx.fillRect(rx-(big?3:2), ry+2, big?6:4, 1);
+  for (let i = 0; i < (big ? 6 : 3); i++) {
+    decalCtx.fillRect(rx + Math.round((Math.random()-0.5)*14), ry + Math.round((Math.random()-0.5)*6), 1, 1);
+  }
+}
+function stampShell(x, y) {
+  decalCtx.fillStyle = '#d9ba7fb8';
+  decalCtx.fillRect(Math.round(x), Math.max(190, Math.min(222, Math.round(y))), 1, 1);
+}
+function snowCoverDecals() {
+  const p = winterPalette[game.stageIdx];
+  decalCtx.fillStyle = p.road + '26';
+  for (let i = 0; i < 40; i++) decalCtx.fillRect(Math.floor(Math.random()*WORLD_W), 188+Math.floor(Math.random()*35), 3+Math.floor(Math.random()*4), 1);
+  decalCtx.fillStyle = p.snow + '22';
+  for (let i = 0; i < 24; i++) decalCtx.fillRect(Math.floor(Math.random()*WORLD_W), 188+Math.floor(Math.random()*35), 2, 1);
+}
+
+/**
+ * =========================================================================
+ * 5. 核心游戏状态、剧情演出系统（黑边+字幕+慢动作+照明弹+撒纸+预警准星）
+ * =========================================================================
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const game = {
+  running:false, paused:false, speedMult:1, stance:'charge', stageIdx:0,
+  tick:0, stageTime:0, totalTime:0, totalLosses:0, totalKills:0,
+  resource:155, maxResource:600,
+  playerBaseHp:1250, playerBaseMaxHp:1250,
+  enemyBaseHp:980, enemyBaseMaxHp:980,
+  rightBarricadeBroken:false,
+  captureVal:0, captureOwner:'neutral',
+
+  units:[], projectiles:[], particles:[], shells:[], wrecks:[], floatTexts:[], weather:[],
+  flares:[], papers:[], strikes:[],
+
+  unitCds:{ kc_agent:0, g30_inf:0, airborne1:0, div9_mortar:0, patton:0, hero_jeep:0 },
+  skillCds:{ q:0, w:0, e:0, r:0 },
+  skillBuffs:{ qWave:0, wTimer:0, wBanner:0, eBeamX:-1, eBeamTimer:0, rConvoy:0 },
+
+  // V4 统一过场/切屏演出状态
+  cutIn: null, // { side:'left'|'right', portrait, title, text, timer, maxTimer, phone }
+  cinema: { timer:0, letterbox:0, text:'', charCount:0, slowMo:0 },
+  stageScriptFlags: {},
+
+  activeEvent:null, eventTriggers:[false,false],
+  enemyFireSlowTimer:0, incomePenaltyTimer:0,
+  snowCoverTimer:2.0, hitstop:0,
+  enemySpawnTimer:1.8, bossSpawned:false, bossQuoteTimer:4,
+  screenShake:0, redFlash:0,
+  ministerX:-40, ministerTimer:9, heliX:460,
+
+  bonuses:{
+    heroCostReduce:0, heroAuraBonus:0, skillCdMult:1, captureSpeedMult:1,
+    airborneCostReduce:0, airborneHpMult:1, qCdReduce:0, qStunBonus:0, qMoneyBonus:0,
+    incomeMult:1, cdMult:1, enemySlowMult:1, eliteDmgMult:1, tankHpMult:1, rCdReduce:0
+  }
+};
+
+for (let i = 0; i < 80; i++) {
+  game.weather.push({ x:Math.random()*WORLD_W, y:Math.random()*WORLD_H, vx:-6-Math.random()*14, vy:14+Math.random()*26, size:Math.random()>0.7?2:1 });
+}
+
+function showToast(msg) {
+  const box = docId('toastBox'); box.textContent = msg; box.style.opacity = '1';
+  clearTimeout(box._t); box._t = setTimeout(() => { box.style.opacity = '0'; }, 2000);
+}
+function speakCommander(side, text) {
+  const el = docId(side === 'left' ? 'leftSpeechBubble' : 'rightSpeechBubble');
+  el.textContent = text; el.style.opacity = '1';
+  clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = '0'; }, 2800);
+}
+function showBossWarning(text) {
+  const ov = docId('warningOverlay'); docId('warningBossText').textContent = text;
+  ov.classList.remove('hidden'); SoundFX.warning();
+  setTimeout(() => ov.classList.add('hidden'), 2400);
+}
+function triggerCinema(text, duration = 3.2, withSlowMo = true) {
+  game.cinema.text = text;
+  game.cinema.timer = duration;
+  game.cinema.charCount = 0;
+  if (withSlowMo) game.cinema.slowMo = 0.55;
+}
+function triggerCutIn(side, portrait, title, text, duration = 1.25, phone = false) {
+  game.cutIn = { side, portrait, title, text, timer:duration, maxTimer:duration, phone };
+}
+function addFloatText(x, y, text, color = VINT.gold) {
+  game.floatTexts.push({ x, y, text, color, life:1.05, maxLife:1.05 });
+}
+function addExplosion(x, y, count = 14, color = VINT.fire) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2, spd = 16 + Math.random() * 52;
+    game.particles.push({
+      x, y, vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd - 14,
+      color: i % 3 === 0 ? VINT.warm : color,
+      size: Math.random() > 0.45 ? 3 : 2, life: 0.32 + Math.random() * 0.36
+    });
+  }
+}
+function addShellCasing(x, y, dir) {
+  if (game.shells.length > 45) return;
+  game.shells.push({ x, y:y-9, floorY:y, vx:-dir*(10+Math.random()*16), vy:-20-Math.random()*18, life:0.7 });
+}
+function spawnFlare(x, y, color = VINT.gold) {
+  SoundFX.flare();
+  game.flares.push({ x, y, vy:-75, phase:'rise', color, life:5.2 });
+}
+function spawnPapers(x, y, count = 10) {
+  for (let i = 0; i < count; i++) {
+    game.papers.push({
+      x: x + (Math.random()*12 - 6), y: y - 10 + (Math.random()*8 - 4),
+      vx: -18 + Math.random()*36, vy: -14 - Math.random()*16,
+      phase: Math.random()*6, life: 2.2 + Math.random()*1.2
+    });
+  }
+}
+function scheduleStrike(x, y, delay, dmg, splash, team, bigCrater = true) {
+  game.strikes.push({ x, y, timer:delay, maxTimer:delay, dmg, splash, team, bigCrater });
+}
+
+function triggerMidEvent() {
+  if (game.activeEvent) return;
+  const pool = ['banquet_feast', 'president_delay', 'park_airdrop_req'];
+  const id = pool[Math.floor(Math.random() * pool.length)];
+  SoundFX.telegram();
+
+  const bar = docId('telegramBar'), txt = docId('tgText'), btn = docId('tgActionBtn');
+  bar.classList.remove('hidden');
+
+  if (id === 'banquet_feast') {
+    game.activeEvent = { id, timer:10 };
+    txt.textContent = '【30警备团宴会厅加菜】花 60 资金回血 +180 并刷新兵种冷却';
+    btn.textContent = '加菜 (-60)'; btn.classList.remove('hidden');
+    btn.onclick = () => {
+      if (game.resource < 60) { showToast('政治资金不足 60！'); return; }
+      game.resource -= 60;
+      game.playerBaseHp = Math.min(game.playerBaseMaxHp, game.playerBaseHp + 180);
+      Object.keys(game.unitCds).forEach(k => game.unitCds[k] = 0);
+      SoundFX.cheer(); showToast('宴会厅士气大振！阵地回复 180 血量且兵种就绪！');
+      closeTelegram();
+    };
+  } else if (id === 'park_airdrop_req') {
+    game.activeEvent = { id, timer:10 };
+    txt.textContent = '【朴熙道空输旅夜袭请求】花 75 资金立即空降 2 名空输特战旅';
+    btn.textContent = '批准 (-75)'; btn.classList.remove('hidden');
+    btn.onclick = () => {
+      if (game.resource < 75) { showToast('政治资金不足 75！'); return; }
+      game.resource -= 75;
+      spawnPlayerUnit('airborne1', true); spawnPlayerUnit('airborne1', true);
+      SoundFX.cheer(); showToast('第1空输特战旅已紧急伞降前线！');
+      closeTelegram();
+    };
+  } else {
+    game.activeEvent = { id, timer:6 };
+    game.incomePenaltyTimer = 6;
+    txt.textContent = '【崔圭夏总统裁可拖延战】资金恢复减半 6 秒，随后 +120 特别预算！';
+    btn.classList.add('hidden');
+  }
+}
+function closeTelegram() { game.activeEvent = null; docId('telegramBar').classList.add('hidden'); }
+
+function resetBonuses() {
+  game.bonuses = {
+    heroCostReduce:0, heroAuraBonus:0, skillCdMult:1, captureSpeedMult:1,
+    airborneCostReduce:0, airborneHpMult:1, qCdReduce:0, qStunBonus:0, qMoneyBonus:0,
+    incomeMult:1, cdMult:1, enemySlowMult:1, eliteDmgMult:1, tankHpMult:1, rCdReduce:0
+  };
+}
+
+function startStage(idx) {
+  const st = STAGES[idx];
+  game.stageIdx = idx; labelScene(idx); clearDecals(); closeTelegram();
+  game.running = false; game.paused = false; game.stageTime = 0;
+  game.resource = 155;
+  game.playerBaseHp = 1250; game.playerBaseMaxHp = 1250;
+  game.enemyBaseHp = st.enemyBaseHp; game.enemyBaseMaxHp = st.enemyBaseHp;
+  game.rightBarricadeBroken = false;
+  game.captureVal = 0; game.captureOwner = 'neutral';
+  game.units = []; game.projectiles = []; game.particles = []; game.shells = [];
+  game.wrecks = []; game.floatTexts = []; game.flares = []; game.papers = []; game.strikes = [];
+  game.unitCds = { kc_agent:0, g30_inf:0, airborne1:0, div9_mortar:0, patton:0, hero_jeep:0 };
+  game.skillCds = { q:0, w:0, e:0, r:0 };
+  game.skillBuffs = { qWave:0, wTimer:0, wBanner:0, eBeamX:-1, eBeamTimer:0, rConvoy:0 };
+  game.cutIn = null; game.cinema = { timer:0, letterbox:0, text:'', charCount:0, slowMo:0 };
+  game.stageScriptFlags = {};
+  game.eventTriggers = [false, false];
+  game.enemyFireSlowTimer = 0; game.incomePenaltyTimer = 0;
+  game.snowCoverTimer = 2.0; game.hitstop = 0;
+  game.enemySpawnTimer = 1.9; game.bossSpawned = false;
+  game.screenShake = 0; game.redFlash = 0; game.ministerX = -40; game.ministerTimer = 10;
+
+  docId('stageLabel').textContent = st.title;
+  docId('enemyBaseName').textContent = st.enemyBaseName;
+  docId('hudRightName').textContent = st.bossLabel;
+  docId('capturePointName').textContent = st.pointName;
+  updateCostLabels(); updateHUD();
+
+  openDialogue(st.dialogue, () => {
+    game.running = true; updateHUD(); SoundFX.startBGM();
+    speakCommander('left', '沿着公路推进，拿下汉城！');
+    speakCommander('right', st.bossQuotes[0]);
+  });
+}
+
+function updateCostLabels() {
+  docId('cost_kc_agent').textContent = PLAYER_UNITS.kc_agent.cost;
+  docId('cost_g30_inf').textContent = PLAYER_UNITS.g30_inf.cost;
+  docId('cost_airborne1').textContent = Math.max(35, PLAYER_UNITS.airborne1.cost - game.bonuses.airborneCostReduce);
+  docId('cost_div9_mortar').textContent = PLAYER_UNITS.div9_mortar.cost;
+  docId('cost_patton').textContent = PLAYER_UNITS.patton.cost;
+  docId('cost_hero_jeep').textContent = Math.max(120, PLAYER_UNITS.hero_jeep.cost - game.bonuses.heroCostReduce);
+}
+
+/**
+ * =========================================================================
+ * 6. 剧情对话与战间强化卡牌
+ * =========================================================================
+ */
+let dlgLines = [], dlgIdx = 0, dlgCb = null;
+function openDialogue(lines, cb) { dlgLines = lines; dlgIdx = 0; dlgCb = cb; docId('dialogueModal').classList.remove('hidden'); renderDialogue(); }
+function renderDialogue() {
+  const item = dlgLines[dlgIdx];
+  if (!item) { closeDialogue(); return; }
+  docId('speakerName').textContent = item.speaker;
+  docId('dialogueStageTag').textContent = item.tag;
+  docId('dialogueText').textContent = item.text;
+  drawPixelPortrait(docId('portraitCanvas'), item.portrait, 0);
+  SoundFX.click();
+}
+function closeDialogue() {
+  docId('dialogueModal').classList.add('hidden');
+  if (dlgCb) { const f = dlgCb; dlgCb = null; f(); }
+}
+
+function openUpgradeSelection() {
+  game.running = false; closeTelegram();
+  const modal = docId('upgradeModal'), box = docId('upgradeCards');
+  box.innerHTML = '';
+  const picks = [...UPGRADE_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+  picks.forEach(upg => {
+    const btn = document.createElement('button');
+    btn.innerHTML = `<div><div class="upg-title">★ ${upg.title}</div><p>${upg.desc}</p></div><div>选择并进入下一关 ▶</div>`;
+    btn.onclick = () => {
+      SoundFX.cheer(); upg.apply(game.bonuses);
+      modal.classList.add('hidden'); startStage(game.stageIdx + 1);
+    };
+    box.appendChild(btn);
+  });
+  modal.classList.remove('hidden');
+}
+
+/**
+ * =========================================================================
+ * 7. 派兵与 4 大玩梗技能
+ * =========================================================================
+ */
+function spawnPlayerUnit(key, free = false) {
+  if (!free && (!game.running || game.paused)) return;
+  const tpl = PLAYER_UNITS[key];
+  if (!tpl) return;
+  if (key === 'hero_jeep' && game.units.some(u => u.type === 'hero_jeep')) {
+    showToast('全斗焕指挥吉普场上只能存在 1 辆！'); return;
+  }
+
+  let cost = tpl.cost;
+  if (key === 'hero_jeep') cost = Math.max(120, tpl.cost - game.bonuses.heroCostReduce);
+  if (key === 'airborne1') cost = Math.max(35, tpl.cost - game.bonuses.airborneCostReduce);
+  if (!free) {
+    if (game.unitCds[key] > 0) return;
+    if (game.resource < cost) { showToast('政治资金不足！'); return; }
+    game.resource -= cost;
+    game.unitCds[key] = tpl.cd * game.bonuses.cdMult;
+  }
+
+  let hp = tpl.hp, dmg = tpl.dmg;
+  if (key === 'airborne1') hp = Math.round(hp * game.bonuses.airborneHpMult);
+  if (key === 'airborne1' || key === 'div9_mortar') dmg = Math.round(dmg * game.bonuses.eliteDmgMult);
+  if (key === 'patton') hp = Math.round(hp * game.bonuses.tankHpMult);
+
+  const laneY = tpl.isTank ? (203 + Math.random()*8) : (ROAD_TOP + Math.random()*(ROAD_BOT - ROAD_TOP));
+  const isAirdrop = !!tpl.airdrop;
+  const spawnX = isAirdrop ? (115 + Math.random()*65) : (40 + Math.random()*8);
+
+  const u = {
+    team:'player', type:key, x:spawnX, y:isAirdrop?22:laneY, targetY:laneY, parachuting:isAirdrop, lastTrackX:spawnX,
+    hp, maxHp:hp, dmg, range:tpl.range, speed:tpl.speed, fireRate:tpl.fireRate, fireTimer:0,
+    splash:tpl.splash, isTank:tpl.isTank, isMortar:!!tpl.isMortar, isHero:!!tpl.isHero,
+    slowOnHit:!!tpl.slowOnHit, auraRange:tpl.auraRange||0,
+    animTimer:0, animFrame:0, fireFlash:0, hitFlash:0, stunTimer:0, slowTimer:0, saluteTimer:0, recoilTimer:0, muzzleSmoke:0
+  };
+  game.units.push(u); SoundFX.click();
+
+  if (tpl.isHero) {
+    SoundFX.cheer(); speakCommander('left', '本司令亲自督战，全军忠！诚！');
+    addFloatText(u.x, u.y - 26, '★ 光头闪耀登场 ★', VINT.warm);
+  } else if (Math.random() < 0.55) {
+    addFloatText(u.x, isAirdrop ? 48 : u.y - 20, tpl.shout, VINT.gold);
+  }
+}
+
+function spawnEnemyUnit(key) {
+  const tpl = ENEMY_UNITS[key];
+  const laneY = tpl.isTank ? (203 + Math.random()*8) : (ROAD_TOP + Math.random()*(ROAD_BOT - ROAD_TOP));
+  const sx = WORLD_W - 44 + (Math.random()*6 - 3);
+  const u = {
+    team:'enemy', type:key, x:sx, y:laneY, targetY:laneY, parachuting:false, lastTrackX:sx,
+    hp:tpl.hp, maxHp:tpl.hp, dmg:tpl.dmg, range:tpl.range, speed:tpl.speed * game.bonuses.enemySlowMult,
+    fireRate:tpl.fireRate, fireTimer:0, splash:tpl.splash, isTank:tpl.isTank,
+    isBoss:!!tpl.isBoss, isJang:!!tpl.isJang, phase2:false, reward:tpl.reward,
+    animTimer:0, animFrame:0, fireFlash:0, hitFlash:0, stunTimer:0, slowTimer:0, saluteTimer:0, recoilTimer:0, muzzleSmoke:0
+  };
+  game.units.push(u);
+  if (u.isBoss) {
+    game.screenShake = 10;
+    addFloatText(u.x - 16, u.y - 30, tpl.name + ' 出击！', VINT.coral);
+  }
+  return u;
+}
+
+function castSkillQ() {
+  if (!game.running || game.paused || game.skillCds.q > 0) return;
+  game.skillCds.q = Math.max(6, (14 - game.bonuses.qCdReduce) * game.bonuses.skillCdMult);
+  game.skillBuffs.qWave = 1.6;
+  triggerCutIn('left', 'chun', '全斗焕', '喂？司令官吗？', 1.15, true);
+  const gain = 35 + game.bonuses.qMoneyBonus;
+  game.resource = Math.min(game.maxResource, game.resource + gain);
+  SoundFX.phoneRing();
+  speakCommander('left', '喂？司令官吗？先听我说完嘛！');
+  const stun = 2.6 + game.bonuses.qStunBonus;
+  game.units.filter(u => u.team === 'enemy').forEach(u => {
+    u.stunTimer = Math.max(u.stunTimer, u.isBoss ? stun * 0.55 : stun);
+    addFloatText(u.x, u.y - 22, '☎ 接电话懵逼', VINT.mint);
+  });
+}
+
+function castSkillW() {
+  if (!game.running || game.paused || game.skillCds.w > 0) return;
+  game.skillCds.w = 18 * game.bonuses.skillCdMult;
+  game.skillBuffs.wTimer = 5.5;
+  game.skillBuffs.wBanner = 1.4;
+  SoundFX.cheer();
+  speakCommander('left', '忠！诚！为了大韩民国！');
+  game.units.filter(u => u.team === 'player').forEach(u => {
+    u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.25));
+    if (!u.isTank && !u.parachuting) u.saluteTimer = 0.6;
+    addFloatText(u.x, u.y - 22, '忠！诚！', VINT.warm);
+  });
+}
+
+function castSkillE() {
+  if (!game.running || game.paused || game.skillCds.e > 0) return;
+  game.skillCds.e = 20 * game.bonuses.skillCdMult;
+  SoundFX.subpoena();
+  speakCommander('left', '请这位同志去西冰库喝杯热茶！');
+  const enemies = game.units.filter(u => u.team === 'enemy');
+  let target = null;
+  if (enemies.length > 0) {
+    enemies.sort((a, b) => (b.maxHp - a.maxHp) * 0.5 + (a.x - b.x));
+    target = enemies[0];
+  }
+  const tx = target ? target.x : WORLD_W * 0.6;
+  const ty = target ? target.y : ROAD_MID;
+  game.skillBuffs.eBeamX = tx; game.skillBuffs.eBeamTimer = 0.95;
+  game.screenShake = 10; game.hitstop = 0.035;
+  addExplosion(tx, ty - 6, 20, VINT.fire);
+  stampCrater(tx, ty, true);
+  spawnPapers(tx, ty - 20, 8);
+  addFloatText(tx, ty - 34, '✉ 西冰库传票！', VINT.warm);
+  game.units.forEach(u => {
+    if (u.team === 'enemy' && Math.abs(u.x - tx) <= 48) {
+      u.hp -= 210; u.hitFlash = 0.28;
+      u.x = Math.min(WORLD_W - 42, u.x + (u.isBoss ? 18 : 42));
+      addFloatText(u.x, u.y - 16, '-210', VINT.coral);
+    }
+  });
+}
+
+function castSkillR() {
+  if (!game.running || game.paused || game.skillCds.r > 0) return;
+  game.skillCds.r = Math.max(16, (34 - game.bonuses.rCdReduce) * game.bonuses.skillCdMult);
+  game.skillBuffs.rConvoy = 1.7;
+  SoundFX.cheer();
+  speakCommander('left', '卢泰愚，白马部队越过汉江增援！');
+  showToast('🐎 “白马越界增援”！精锐出击并发动斜向炮火覆盖！');
+  spawnPlayerUnit('airborne1', true); spawnPlayerUnit('div9_mortar', true); spawnPlayerUnit('g30_inf', true);
+  for (let i = 0; i < 6; i++) {
+    const tx = WORLD_W * 0.36 + i * 40;
+    const ty = ROAD_TOP + 6 + (i % 3) * 5;
+    scheduleStrike(tx, ty, 0.55 + i * 0.16, 95, 38, 'player', true);
+  }
+}
+
+/**
+ * =========================================================================
+ * 8. 四关专属战中剧情演出触发器
+ * =========================================================================
+ */
+function checkStageScripts() {
+  const st = STAGES[game.stageIdx];
+  const ratio = game.enemyBaseHp / game.enemyBaseMaxHp;
+  const f = game.stageScriptFlags;
+
+  // 第一关：75% 血量 郑昇和冲出官邸 + 两枚照明弹升空
+  if (st.id === 1 && !game.bossSpawned && (ratio <= 0.75 || game.stageTime > 26)) {
+    game.bossSpawned = true;
+    triggerCinema('【实况快讯】汉南洞官邸警报大作！参谋总长郑昇和率警卫队冲出大门！', 3.6, true);
+    showBossWarning('郑昇和总长 亲自督战！');
+    spawnFlare(340, 170, VINT.gold);
+    spawnFlare(430, 172, VINT.warm);
+    spawnEnemyUnit('boss_jeong');
+    spawnEnemyUnit('guard');
+    speakCommander('right', '不要开枪！我是参谋总长！');
+  }
+
+  // 第二关：72% 血量 卢载铉翻墙撒纸逃跑名场面
+  if (st.id === 2 && !f.ministerRun && (ratio <= 0.72 || game.stageTime > 22)) {
+    f.ministerRun = true;
+    game.ministerX = 460;
+    game.enemyFireSlowTimer = 6.0;
+    triggerCinema('【实况快讯】国防部长卢载铉翻墙逃离国防部！机密文件撒落一地！', 3.6, false);
+    spawnPapers(450, GROUND_Y - 12, 14);
+    speakCommander('right', '部长！别跑啊部长！');
+    showToast('国防部长失踪！敌军攻速降低 15%（持续 6 秒）');
+  }
+  if (st.id === 2 && !game.bossSpawned && (ratio <= 0.78 || game.stageTime > 28)) {
+    game.bossSpawned = true;
+    showBossWarning('宪兵监金晋基 率白盔宪兵出击！');
+    spawnEnemyUnit('boss_kim_jg');
+  }
+
+  // 第三关：80% 血量 郑柄宙 & 金五郎双子星死守
+  if (st.id === 3 && !game.bossSpawned && (ratio <= 0.80 || game.stageTime > 24)) {
+    game.bossSpawned = true;
+    triggerCinema('【实况快讯】特战司令郑柄宙与少校金五郎并肩死守司令部！', 3.6, true);
+    showBossWarning('郑柄宙 & 金五郎 双子星出击！');
+    spawnEnemyUnit('boss_jbj');
+    const kim = spawnEnemyUnit('boss_kim_or');
+    kim.x -= 18;
+    speakCommander('right', '司令官快退后！我拦住他们！');
+  }
+  // 第三关：50% 血量 卢泰愚紧急来电支援 + 3发炮击准星校准
+  if (st.id === 3 && !f.rohSupport && ratio <= 0.50) {
+    f.rohSupport = true;
+    SoundFX.phoneRing();
+    triggerCutIn('left', 'roh', '卢泰愚', '老全，白马炮兵已校准坐标！', 1.6, true);
+    triggerCinema('【实况快讯】第9师团长卢泰愚紧急来电，白马炮兵群校准前沿坐标！', 3.4, false);
+    [280, 350, 420].forEach((tx, idx) => scheduleStrike(tx, ROAD_MID, 0.9 + idx * 0.25, 110, 36, 'player', true));
+  }
+
+  // 第四关：85% 血量 张泰玩驾“粉碎叛军号”撞碎右侧路障
+  if (st.id === 4 && !game.bossSpawned && (ratio <= 0.85 || game.stageTime > 22)) {
+    game.bossSpawned = true;
+    game.rightBarricadeBroken = true;
+    SoundFX.cannon();
+    game.screenShake = 14;
+    addExplosion(WORLD_W - 28, ROAD_MID, 24, VINT.stone || VINT.amber);
+    stampCrater(WORLD_W - 32, ROAD_MID, true);
+    triggerCutIn('right', 'jang', '张泰玩', '你们这群叛徒混蛋！', 1.6, false);
+    triggerCinema('【实况快讯】首都警备司令张泰玩驾驶“粉碎叛军号”撞碎路障冲上公路！', 4.0, true);
+    showBossWarning('张泰玩·粉碎叛军号 亲自出击！');
+    spawnEnemyUnit('boss_jang');
+    speakCommander('right', '你们这群叛徒混蛋！我要把你们送上天！');
+  }
+}
+
+/**
+ * =========================================================================
+ * 9. 主循环更新
+ * =========================================================================
+ */
+function updateGame(dt) {
+  game.tick++;
+  if (!game.running || game.paused) return;
+
+  // 电影黑边与慢动作时间缩放
+  if (game.cinema.timer > 0) {
+    game.cinema.timer = Math.max(0, game.cinema.timer - dt);
+    game.cinema.letterbox = Math.min(14, game.cinema.letterbox + dt * 55);
+    game.cinema.charCount = Math.min(game.cinema.text.length, game.cinema.charCount + dt * 26);
+  } else if (game.cinema.letterbox > 0) {
+    game.cinema.letterbox = Math.max(0, game.cinema.letterbox - dt * 55);
+  }
+  let timeScale = 1.0;
+  if (game.cinema.slowMo > 0) {
+    game.cinema.slowMo = Math.max(0, game.cinema.slowMo - dt);
+    timeScale = 0.28;
+  }
+
+  const step = dt * game.speedMult * timeScale;
+  if (game.hitstop > 0) { game.hitstop = Math.max(0, game.hitstop - dt); return; }
+
+  game.stageTime += step; game.totalTime += step;
+
+  Object.keys(game.unitCds).forEach(k => { if (game.unitCds[k] > 0) game.unitCds[k] = Math.max(0, game.unitCds[k] - step); });
+  Object.keys(game.skillCds).forEach(k => { if (game.skillCds[k] > 0) game.skillCds[k] = Math.max(0, game.skillCds[k] - step); });
+  if (game.skillBuffs.qWave > 0) game.skillBuffs.qWave = Math.max(0, game.skillBuffs.qWave - step);
+  if (game.skillBuffs.wTimer > 0) game.skillBuffs.wTimer = Math.max(0, game.skillBuffs.wTimer - step);
+  if (game.skillBuffs.wBanner > 0) game.skillBuffs.wBanner = Math.max(0, game.skillBuffs.wBanner - step);
+  if (game.skillBuffs.eBeamTimer > 0) game.skillBuffs.eBeamTimer = Math.max(0, game.skillBuffs.eBeamTimer - step);
+  if (game.skillBuffs.rConvoy > 0) game.skillBuffs.rConvoy = Math.max(0, game.skillBuffs.rConvoy - step);
+  if (game.cutIn) { game.cutIn.timer -= dt; if (game.cutIn.timer <= 0) game.cutIn = null; }
+  if (game.screenShake > 0) game.screenShake = Math.max(0, game.screenShake - step * 24);
+  if (game.redFlash > 0) game.redFlash = Math.max(0, game.redFlash - step * 2.0);
+  if (game.enemyFireSlowTimer > 0) game.enemyFireSlowTimer = Math.max(0, game.enemyFireSlowTimer - step);
+  if (game.incomePenaltyTimer > 0) game.incomePenaltyTimer = Math.max(0, game.incomePenaltyTimer - step);
+
+  game.snowCoverTimer -= step;
+  if (game.snowCoverTimer <= 0) { game.snowCoverTimer = 2.0; snowCoverDecals(); }
+
+  // 战中急电倒计时与触发
+  if (game.activeEvent) {
+    game.activeEvent.timer -= step;
+    docId('tgCd').textContent = Math.max(0, Math.ceil(game.activeEvent.timer)) + 's';
+    if (game.activeEvent.timer <= 0) {
+      if (game.activeEvent.id === 'president_delay') {
+        game.resource = Math.min(game.maxResource, game.resource + 120);
+        SoundFX.cheer(); showToast('崔总统终于签字！特别预算 +120 政治资金到账！');
+      }
+      closeTelegram();
+    }
+  }
+  const st = STAGES[game.stageIdx];
+  if (!game.eventTriggers[0] && (game.stageTime > 30 || game.enemyBaseHp < st.enemyBaseHp * 0.65)) {
+    game.eventTriggers[0] = true; triggerMidEvent();
+  } else if (!game.eventTriggers[1] && (game.stageTime > 65 || game.enemyBaseHp < st.enemyBaseHp * 0.35)) {
+    game.eventTriggers[1] = true; triggerMidEvent();
+  }
+
+  // 检查四关专属剧情演出
+  checkStageScripts();
+
+  // 政治资金恢复
+  const penalty = game.incomePenaltyTimer > 0 ? 0.5 : 1.0;
+  const baseInc = 14 * game.bonuses.incomeMult * penalty;
+  const capBonus = (game.captureOwner === 'player' ? 11 : 0) * penalty;
+  game.resource = Math.min(game.maxResource, game.resource + (baseInc + capBonus) * step);
+
+  // 敌军刷兵
+  game.enemySpawnTimer -= step;
+  if (game.enemySpawnTimer <= 0) {
+    const pick = st.pool[Math.floor(Math.random() * st.pool.length)];
+    spawnEnemyUnit(pick);
+    game.enemySpawnTimer = st.spawnInterval * (0.85 + Math.random() * 0.35);
+  }
+
+  // 卢载铉奔跑（第2关脚本向右或向左逃跑并沿路撒纸）
+  if (game.ministerX > -20) {
+    game.ministerX += (st.id === 2 ? -54 : 54) * step;
+    if (game.tick % 9 === 0) spawnPapers(game.ministerX, GROUND_Y - 10, 1);
+    if (game.ministerX < -20 || game.ministerX > WORLD_W + 24) game.ministerX = -40;
+  }
+
+  if (st.theme === 'gbg') {
+    game.heliX -= 22 * step;
+    if (game.heliX < -40) game.heliX = WORLD_W + 40;
+  }
+
+  // 残骸冒黑烟
+  game.wrecks.forEach(w => {
+    if (game.tick % 14 === 0) {
+      game.particles.push({ x:w.x+(Math.random()*6-3), y:w.y-6, vx:-4, vy:-14, color:'#3b424c', size:2, life:0.55 });
+    }
+  });
+
+  // 照明弹 / 信号弹更新
+  for (let i = game.flares.length - 1; i >= 0; i--) {
+    const fl = game.flares[i];
+    fl.life -= step;
+    if (fl.phase === 'rise') {
+      fl.y += fl.vy * step; fl.vy += 65 * step;
+      if (fl.vy >= 0) { fl.phase = 'drift'; fl.vy = 10; }
+    } else {
+      fl.y += fl.vy * step;
+      fl.x += Math.sin(game.tick * 0.08 + i) * 6 * step;
+    }
+    if (fl.life <= 0 || fl.y > GROUND_Y) game.flares.splice(i, 1);
+  }
+
+  // 飘落纸片更新
+  for (let i = game.papers.length - 1; i >= 0; i--) {
+    const pp = game.papers[i];
+    pp.life -= step;
+    pp.x += (pp.vx + Math.sin(game.tick * 0.1 + pp.phase) * 14) * step;
+    pp.y += pp.vy * step;
+    pp.vy = Math.min(22, pp.vy + 28 * step);
+    if (pp.life <= 0 || pp.y > ROAD_BOT) game.papers.splice(i, 1);
+  }
+
+  // 炮击预警准星倒计时
+  for (let i = game.strikes.length - 1; i >= 0; i--) {
+    const sk = game.strikes[i];
+    sk.timer -= step;
+    if (sk.timer <= 0) {
+      SoundFX.cannon();
+      game.screenShake = Math.max(game.screenShake, 7);
+      addExplosion(sk.x, sk.y - 4, 16, VINT.fire);
+      stampCrater(sk.x, sk.y, sk.bigCrater);
+      game.units.forEach(u => {
+        if (u.team !== sk.team && !u.parachuting && Math.abs(u.x - sk.x) <= sk.splash) {
+          u.hp -= sk.dmg; u.hitFlash = 0.22;
+          addFloatText(u.x, u.y - 16, `-${sk.dmg}`, VINT.coral);
+        }
+      });
+      if (sk.team === 'player' && Math.abs((WORLD_W - 28) - sk.x) <= sk.splash + 12) {
+        game.enemyBaseHp = Math.max(0, game.enemyBaseHp - sk.dmg);
+      }
+      game.strikes.splice(i, 1);
+    }
+  }
+
+  // 中场战略要害占领
+  const capX = WORLD_W * 0.5;
+  let pNear = 0, eNear = 0;
+  game.units.forEach(u => {
+    if (!u.parachuting && Math.abs(u.x - capX) < 42) {
+      if (u.team === 'player') pNear++; else eNear++;
+    }
+  });
+  if (pNear > eNear) {
+    const prev = game.captureOwner;
+    game.captureVal = Math.min(100, game.captureVal + (16 + pNear * 4) * game.bonuses.captureSpeedMult * step);
+    if (game.captureVal >= 100 && prev !== 'player') {
+      game.captureOwner = 'player'; SoundFX.capture();
+      addFloatText(capX, GROUND_Y - 34, st.pointName + ' 已接管 +11/s', VINT.mint);
+      showToast(st.pointShout);
+    }
+  } else if (eNear > pNear) {
+    const prev = game.captureOwner;
+    game.captureVal = Math.max(-100, game.captureVal - (16 + eNear * 4) * step);
+    if (game.captureVal <= -100 && prev !== 'enemy') {
+      game.captureOwner = 'enemy';
+      addFloatText(capX, GROUND_Y - 34, st.pointName + ' 失守!', VINT.coral);
+    }
+  }
+
+  const hero = game.units.find(u => u.type === 'hero_jeep');
+  const wBuff = game.skillBuffs.wTimer > 0 ? 1.45 : 1.0;
+
+  // 单位 AI
+  for (let i = 0; i < game.units.length; i++) {
+    const u = game.units[i];
+    if (u.fireFlash > 0) u.fireFlash -= step;
+    if (u.hitFlash > 0) u.hitFlash -= step;
+    if (u.fireTimer > 0) u.fireTimer -= step;
+    if (u.recoilTimer > 0) u.recoilTimer -= step;
+    if (u.muzzleSmoke > 0 && game.tick % 3 === 0) u.muzzleSmoke--;
+    if (u.saluteTimer > 0) { u.saluteTimer -= step; continue; }
+    if (u.stunTimer > 0) { u.stunTimer -= step; continue; }
+    if (u.slowTimer > 0) u.slowTimer -= step;
+
+    if (u.parachuting) {
+      u.y += 92 * step;
+      if (u.y >= u.targetY) {
+        u.y = u.targetY; u.parachuting = false;
+        addExplosion(u.x, u.y, 6, winterPalette[game.stageIdx].snow);
+      }
+      continue;
+    }
+
+    // 张泰玩二阶段红温暴走 + 红色信号弹 + 1.1s 炮击预警准星
+    if (u.isJang && !u.phase2 && u.hp < u.maxHp * 0.5) {
+      u.phase2 = true; u.dmg = Math.round(u.dmg * 1.35); u.fireRate *= 0.76;
+      game.screenShake = 14; game.redFlash = 1.0;
+      triggerCutIn('right', 'jang_rage', '张泰玩（红温）', '全炮兵齐射！轰平他们！', 1.6, false);
+      triggerCinema('【实况快讯】张泰玩进入红温暴走状态！信号弹升空，野战炮兵群开始齐射！', 3.6, true);
+      showBossWarning('张泰玩【红温暴走】！注意公路炮击准星！');
+      speakCommander('right', '你们这群叛徒！全炮兵齐射！！');
+      spawnFlare(u.x - 10, u.y - 20, VINT.crimson);
+      spawnFlare(u.x + 12, u.y - 22, VINT.coral);
+      [110, 185, 260, 335].forEach((bx, k) => scheduleStrike(bx, ROAD_MID, 1.1 + k * 0.22, 65, 34, 'enemy', true));
+    }
+
+    if (u.isBoss) {
+      game.bossQuoteTimer -= step;
+      if (game.bossQuoteTimer <= 0) {
+        game.bossQuoteTimer = 7.0;
+        speakCommander('right', st.bossQuotes[Math.floor(Math.random() * st.bossQuotes.length)]);
+      }
+    }
+
+    let auraMult = 1.0;
+    if (u.team === 'player' && hero && Math.abs(u.x - hero.x) <= hero.auraRange * (1 + game.bonuses.heroAuraBonus)) {
+      auraMult = 1.22 + game.bonuses.heroAuraBonus;
+    }
+
+    let target = null, minDist = Infinity;
+    for (let j = 0; j < game.units.length; j++) {
+      const o = game.units[j];
+      if (o.team !== u.team && o.hp > 0 && !o.parachuting) {
+        const d = Math.abs(o.x - u.x);
+        if (d <= u.range && d < minDist) { minDist = d; target = o; }
+      }
+    }
+
+    const enemyBaseX = u.team === 'player' ? WORLD_W - 28 : 28;
+    const distBase = Math.abs(enemyBaseX - u.x);
+
+    if (target || distBase <= u.range) {
+      if (u.fireTimer <= 0) {
+        const enemySlow = (u.team === 'enemy' && game.enemyFireSlowTimer > 0) ? 0.85 : 1.0;
+        const atkMult = u.team === 'player' ? (wBuff * auraMult) : enemySlow;
+        u.fireTimer = u.fireRate / atkMult;
+        u.fireFlash = 0.12; u.recoilTimer = 0.12;
+        if (u.isTank || u.isMortar) u.muzzleSmoke = 3;
+
+        const dmg = Math.round(u.dmg * (u.team === 'player' ? auraMult : 1.0));
+        const dir = u.team === 'player' ? 1 : -1;
+
+        if (u.isMortar) {
+          SoundFX.cannon();
+          const tx = target ? target.x : enemyBaseX, ty = target ? target.y : ROAD_MID;
+          game.projectiles.push({ team:u.team, x:u.x, y:u.y-12, vx:(tx-u.x)/0.65, vy:-95, targetY:ty, gravity:290, dmg, splash:u.splash, life:0.65, bigCrater:false });
+        } else {
+          if (u.isTank) SoundFX.cannon();
+          else { addShellCasing(u.x, u.y, dir); if (Math.random() < 0.35) SoundFX.gunshot(); }
+
+          if (target) {
+            if (u.splash > 0) {
+              addExplosion(target.x, target.y - 6, 9, VINT.fire);
+              stampCrater(target.x, target.y, u.isJang);
+              game.units.forEach(o => {
+                if (o.team !== u.team && !o.parachuting && Math.abs(o.x - target.x) <= u.splash) {
+                  o.hp -= dmg; o.hitFlash = 0.14;
+                }
+              });
+            } else {
+              target.hp -= dmg; target.hitFlash = 0.12;
+              if (u.slowOnHit) target.slowTimer = 1.6;
+            }
+            if (Math.random() < 0.24) addFloatText(target.x, target.y - 16, `-${dmg}`, VINT.coral);
+          } else {
+            addExplosion(enemyBaseX, ROAD_MID - 4, 5, VINT.amber);
+            if (u.team === 'player') game.enemyBaseHp = Math.max(0, game.enemyBaseHp - dmg);
+            else game.playerBaseHp = Math.max(0, game.playerBaseHp - dmg);
+          }
+        }
+      }
+    } else {
+      const dir = u.team === 'player' ? 1 : -1;
+      let move = true;
+      if (u.team === 'player' && game.stance === 'rally' && u.x >= WORLD_W * 0.34) move = false;
+      if (move) {
+        const slowMult = u.slowTimer > 0 ? 0.55 : 1.0;
+        const spd = u.speed * slowMult * (u.team === 'player' ? wBuff : 1.0);
+        u.x += dir * spd * step;
+        u.animTimer += step;
+        if (u.animTimer >= 0.18) { u.animTimer = 0; u.animFrame++; }
+        if (u.isTank && Math.abs(u.x - u.lastTrackX) >= 4) {
+          u.lastTrackX = u.x; stampTrack(u.x, u.y, u.isJang || u.type === 'patton');
+        }
+      }
+    }
+  }
+
+  // 抛物线炮弹更新
+  for (let i = game.projectiles.length - 1; i >= 0; i--) {
+    const p = game.projectiles[i];
+    p.x += p.vx * step; p.y += p.vy * step; p.vy += (p.gravity || 0) * step; p.life -= step;
+    if (Math.random() < 0.7) game.particles.push({ x:p.x, y:p.y, vx:0, vy:-4, color:VINT.fire, size:2, life:0.22 });
+    if (p.life <= 0 || p.y >= p.targetY) {
+      SoundFX.cannon();
+      addExplosion(p.x, p.targetY - 4, 12, VINT.fire);
+      stampCrater(p.x, p.targetY, !!p.bigCrater);
+      game.units.forEach(o => {
+        if (o.team !== p.team && !o.parachuting && Math.abs(o.x - p.x) <= p.splash) { o.hp -= p.dmg; o.hitFlash = 0.18; }
+      });
+      if (p.team === 'player' && Math.abs((WORLD_W - 28) - p.x) <= p.splash + 12) {
+        game.enemyBaseHp = Math.max(0, game.enemyBaseHp - p.dmg);
+      }
+      game.projectiles.splice(i, 1);
+    }
+  }
+
+  // 清理阵亡（重型单位击毁触发 0.03s 微顿帧 + 留残骸）
+  for (let i = game.units.length - 1; i >= 0; i--) {
+    const u = game.units[i];
+    if (u.hp <= 0) {
+      addExplosion(u.x, u.y - 6, u.isTank ? 22 : 8, u.isTank ? VINT.crimson : VINT.coral);
+      if (u.isTank || u.isBoss) game.hitstop = 0.03;
+      if (u.isTank) {
+        stampCrater(u.x, u.y, true);
+        game.wrecks.push({ x:u.x, y:u.y, big:!!u.isJang });
+        if (game.wrecks.length > 4) game.wrecks.shift();
+      }
+      if (u.team === 'player') game.totalLosses++;
+      else {
+        game.totalKills++;
+        game.resource = Math.min(game.maxResource, game.resource + (u.reward || 12));
+        if (u.isBoss) {
+          SoundFX.cheer();
+          addFloatText(u.x, u.y - 28, u.isJang ? '粉碎叛军号被击毁！' : '敌将已被制伏！', VINT.warm);
+        }
+      }
+      game.units.splice(i, 1);
+    }
+  }
+
+  for (let i = game.particles.length - 1; i >= 0; i--) {
+    const p = game.particles[i];
+    p.x += p.vx * step; p.y += p.vy * step; p.vy += 85 * step; p.life -= step;
+    if (p.life <= 0) game.particles.splice(i, 1);
+  }
+  for (let i = game.shells.length - 1; i >= 0; i--) {
+    const s = game.shells[i];
+    s.x += s.vx * step; s.y += s.vy * step; s.vy += 120 * step; s.life -= step;
+    if (s.y >= s.floorY) { stampShell(s.x, s.floorY); game.shells.splice(i, 1); }
+    else if (s.life <= 0) game.shells.splice(i, 1);
+  }
+  for (let i = game.floatTexts.length - 1; i >= 0; i--) {
+    const f = game.floatTexts[i]; f.y -= 16 * step; f.life -= step;
+    if (f.life <= 0) game.floatTexts.splice(i, 1);
+  }
+  game.weather.forEach(w => {
+    w.x += w.vx * step; w.y += w.vy * step;
+    if (w.y > WORLD_H) { w.y = -2; w.x = Math.random() * WORLD_W; }
+    if (w.x < 0) w.x = WORLD_W;
+  });
+
+  if (game.enemyBaseHp <= 0) handleVictory();
+  else if (game.playerBaseHp <= 0) handleDefeat();
+  updateHUD();
+}
+
+function handleVictory() {
+  game.running = false; closeTelegram(); SoundFX.victory();
+  if (game.stageIdx < STAGES.length - 1) openUpgradeSelection();
+  else showNewspaper(true);
+}
+function handleDefeat() {
+  game.running = false; closeTelegram(); SoundFX.defeat(); showNewspaper(false);
+}
+
+function showNewspaper(won) {
+  const mins = Math.floor(game.totalTime / 60), secs = Math.floor(game.totalTime % 60);
+  docId('statTime').textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+  docId('statLosses').textContent = `${game.totalLosses} / ${game.totalKills}`;
+  if (won) {
+    docId('retryStageBtn').classList.add('hidden');
+    docId('newsHeadline').textContent = '双十二之夜尘埃落定！保安司全面接管汉城';
+    docId('newsWeather').textContent = '天气：汉城大雪初霁';
+    let rank = 'A级 · 忠诚的胜利';
+    if (game.totalTime < 440 && game.totalLosses <= 38) rank = 'S级 · 大统领的诞生';
+    else if (game.totalLosses > 75) rank = 'B级 · 惨胜汉城夜';
+    docId('statRank').textContent = rank;
+    docId('newsSummary').textContent = '本报讯：经过一夜的激烈交锋，全斗焕指挥吉普、第1空输特战旅与卢泰愚麾下白马部队在汉城暴雪公路上留下累累弹坑与履带印。清晨时分，从汉南洞官邸到景福宫光化门，全城要害均已挂起保安司旗帜，一个充满戏剧性的新时代就此拉开帷幕……';
+  } else {
+    docId('retryStageBtn').classList.remove('hidden');
+    docId('newsHeadline').textContent = '保安司行动受挫！首都防线成功击退叛军';
+    docId('newsWeather').textContent = '天气：汉城暴雪严寒';
+    docId('statRank').textContent = 'C级 · 功亏一篑';
+    docId('newsSummary').textContent = '本报讯：昨晚爆发的武装冲突已于拂晓前平息。陆军本部与首都警备司令部官兵成功顶住了保安司的猛烈进攻，张泰玩司令官亲自驾驶重型坦克稳定了局势，汉城暂时恢复平静。';
+  }
+  docId('newsScene').getContext('2d').drawImage(paintCity(game.stageIdx), 0, 75, 540, 105, 0, 0, 540, 105);
+  docId('newspaperModal').classList.remove('hidden');
+}
+
+/**
+ * =========================================================================
+ * 10. 像素战场渲染（零平滑弧线、全复古色板、电影黑边与广播字幕）
+ * =========================================================================
+ */
+function renderGame() {
+  if (canvas.width !== WORLD_W || canvas.height !== WORLD_H) { canvas.width = WORLD_W; canvas.height = WORLD_H; }
+  ctx.imageSmoothingEnabled = false;
+  const pen = pixelPen(ctx), {rect:R, line:L} = pen;
+  const st = STAGES[game.stageIdx];
+
+  ctx.save();
+  if (game.screenShake > 0) ctx.translate((Math.random()-0.5)*game.screenShake, (Math.random()-0.5)*game.screenShake);
+
+  const cover = document.body.classList.contains('at-title');
+  const sceneIndex = cover ? selectedReel : game.stageIdx;
+  ctx.drawImage(paintCity(sceneIndex), 0, 0);
+  atmosphere(sceneIndex, cover);
+  if (cover) { ctx.restore(); return; }
+
+  // 1. 持久化战痕图层
+  ctx.drawImage(decalCanvas, 0, 0);
+
+  // 2. R 技能地平线白马车队剪影
+  if (game.skillBuffs.rConvoy > 0) {
+    const ox = Math.round((1.7 - game.skillBuffs.rConvoy) * 165);
+    for (let k = 0; k < 4; k++) {
+      const cx = ox + k * 34;
+      R(cx, 126, 20, 6, '#26323cb8'); R(cx+4, 122, 10, 4, '#26323cb8'); R(cx+14, 123, 8, 2, '#26323cb8');
+    }
+  }
+
+  // 3. 照明弹 / 信号弹（空中微光 + 微型降落伞）
+  game.flares.forEach(fl => {
+    const fx = Math.round(fl.x), fy = Math.round(fl.y);
+    R(fx-14, fy-14, 28, 28, fl.color + '1c');
+    R(fx-6, fy-6, 12, 12, fl.color + '30');
+    if (fl.phase === 'drift') {
+      L(fx-3, fy-7, fx, fy-1, '#a9b8b5'); L(fx+3, fy-7, fx, fy-1, '#a9b8b5');
+      R(fx-4, fy-9, 9, 2, VINT.ivory);
+    }
+    R(fx-1, fy-1, 3, 3, fl.color);
+  });
+
+  drawStreetFurniture(sceneIndex);
+
+  // 4. 公路装甲残骸（墨线描边 + 暗火）
+  game.wrecks.forEach(w => {
+    const rx = Math.round(w.x), ry = Math.round(w.y), hw = w.big ? 14 : 10;
+    R(rx-hw-1, ry-7, hw*2+2, 8, VINT.ink);
+    R(rx-hw, ry-6, hw*2, 6, '#343c44');
+    R(rx-6, ry-9, 12, 4, '#434c54');
+    R(rx-2, ry-10, 4, 2, game.tick % 10 < 5 ? VINT.fire : VINT.gold);
+  });
+
+  if (game.enemyBaseHp < game.enemyBaseMaxHp * 0.5 && game.tick % 6 === 0) {
+    game.particles.push({ x:WORLD_W-24+Math.random()*14, y:GROUND_Y-36, vx:-6, vy:-22, color:VINT.fire, size:2, life:0.45 });
+  }
+
+  // 5. 全斗焕像素阶梯忠诚光环（零平滑椭圆）
+  const hero = game.units.find(u => u.type === 'hero_jeep');
+  if (hero) {
+    pen.ellipse(hero.x, hero.y - 1, hero.auraRange * (1 + game.bonuses.heroAuraBonus), 9, '#f0c98988', true);
+  }
+
+  // 6. 炮击预警像素准星 [ + ]
+  game.strikes.forEach(sk => {
+    const blink = Math.floor(game.tick / 5) % 2 === 0;
+    pen.crosshair(sk.x, sk.y, sk.team === 'player' ? VINT.amber : VINT.coral, blink);
+  });
+
+  // 7. 公路单位（按 Y 纵深排序）
+  [...game.units].sort((a, b) => a.y - b.y).forEach(u => {
+    drawUnitSprite(ctx, u, game.tick);
+    if (u.parachuting) return;
+    const bw = u.isJang ? 34 : (u.isBoss ? 24 : (u.isTank ? 22 : 12));
+    const clearance = u.isJang ? 40 : (u.type === 'hero_jeep' || u.isBoss ? 29 : 24);
+    const by = u.y - clearance;
+    R(u.x - bw/2, by, bw, 3, VINT.ink);
+    R(u.x - bw/2, by, Math.round(bw * Math.max(0, u.hp / u.maxHp)), 2, u.team === 'player' ? VINT.mint : VINT.coral);
+  });
+
+  // 8. 炮弹、弹壳、粒子、飘落纸片
+  game.projectiles.forEach(p => R(p.x, p.y, 3, 3, VINT.gold));
+  game.shells.forEach(s => R(s.x, s.y, 1, 1, VINT.brass));
+  game.particles.forEach(p => R(p.x, p.y, p.size, p.size, p.color));
+  game.papers.forEach(pp => {
+    const flip = Math.floor(game.tick / 4 + pp.phase) % 2 === 0;
+    R(pp.x, pp.y, flip ? 3 : 2, flip ? 2 : 3, VINT.ivory);
+  });
+
+  // 9. 西冰库审讯聚光灯 (E)
+  if (game.skillBuffs.eBeamTimer > 0) {
+    ctx.fillStyle = `rgba(240, 201, 137, ${game.skillBuffs.eBeamTimer * 0.36})`;
+    ctx.fillRect(Math.round(game.skillBuffs.eBeamX - 24), 0, 48, ROAD_BOT + 4);
+  }
+
+  // 10. 电话电波像素阶梯波纹 (Q)
+  if (game.skillBuffs.qWave > 0) {
+    const r = (1.6 - game.skillBuffs.qWave) * 230;
+    pen.ellipse(WORLD_W / 2, ROAD_MID - 18, r, r * 0.45, VINT.coral, true);
+  }
+
+  // 11. 暴雪天气
+  const snowCol = st.theme === 'swc' ? '#adccd799' : '#f0eddc99';
+  game.weather.forEach(w => R(w.x, w.y, w.size, st.theme === 'swc' ? 3 : w.size, snowCol));
+
+  // 12. 玩梗飘字
+  ctx.font = 'bold 8px "Noto Sans SC", monospace';
+  ctx.textAlign = 'center';
+  game.floatTexts.forEach(f => {
+    ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+    ctx.fillStyle = VINT.ink;
+    ctx.fillText(f.text, Math.round(f.x) + 1, Math.round(f.y) + 1);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, Math.round(f.x), Math.round(f.y));
+  });
+  ctx.globalAlpha = 1;
+
+  // 13. 复古广播切屏特写（Q 技能 / 卢泰愚来电 / 张泰玩登场）
+  if (game.cutIn) {
+    const ci = game.cutIn;
+    const prog = Math.min(1, (ci.maxTimer - ci.timer) * 7);
+    const w = 196, h = 44, y = 74;
+    const x = ci.side === 'left' ? Math.round(-w + prog * w) : Math.round(WORLD_W - prog * w);
+    R(x, y, w, h, '#1b262aef');
+    R(x, y, w, 2, ci.side === 'left' ? VINT.amber : VINT.coral);
+    R(x, y + h - 2, w, 2, ci.side === 'left' ? VINT.amber : VINT.coral);
+    ctx.drawImage(getFacePlate(ci.portrait, game.tick), x + 4, y + 4, 36, 36);
+    if (ci.phone) {
+      R(x + 46, y + 12, 12, 4, VINT.ink); R(x + 44, y + 14, 4, 5, VINT.ink); R(x + 56, y + 14, 4, 5, VINT.ink);
+    }
+    ctx.textAlign = 'left';
+    ctx.font = '700 8px "Noto Sans SC", monospace';
+    ctx.fillStyle = ci.side === 'left' ? VINT.mint : VINT.coral;
+    ctx.fillText(ci.title, x + (ci.phone ? 64 : 46), y + 16);
+    ctx.font = '900 11px "Noto Sans SC", sans-serif';
+    ctx.fillStyle = VINT.ivory;
+    ctx.fillText(ci.text, x + (ci.phone ? 64 : 46), y + 32);
+  }
+
+  // 14. W 技能复古浮雕“★ 忠！诚！ ★”横幅
+  if (game.skillBuffs.wBanner > 0) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, game.skillBuffs.wBanner);
+    ctx.font = '900 30px "Noto Sans SC", serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = VINT.ink;
+    ctx.fillText('★ 忠！诚！ ★', WORLD_W / 2 + 2, 96);
+    ctx.fillStyle = VINT.amber;
+    ctx.fillText('★ 忠！诚！ ★', WORLD_W / 2, 94);
+    ctx.restore();
+  }
+
+  // 15. 红温暴走暖绯红胶片滤镜
+  if (game.redFlash > 0) {
+    ctx.fillStyle = `rgba(164, 87, 79, ${game.redFlash * 0.34})`;
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  }
+
+  // 16. 电影感黑边 Letterbox + 1979 韩剧广播字幕条
+  if (game.cinema.letterbox > 0.5) {
+    const lb = Math.round(game.cinema.letterbox);
+    R(0, 0, WORLD_W, lb, '#131c20');
+    R(0, WORLD_H - lb, WORLD_W, lb, '#131c20');
+    if (game.cinema.timer > 0 && lb >= 10) {
+      const shown = game.cinema.text.slice(0, Math.floor(game.cinema.charCount));
+      ctx.font = 'bold 9px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = VINT.amber;
+      ctx.fillText(shown, WORLD_W / 2, WORLD_H - 4);
+    }
+  }
+
+  ctx.restore();
+
+  if (game.tick % 6 === 0) {
+    drawPixelPortrait(docId('hudPortraitLeft'), 'chun', game.tick);
+    const jang = game.units.find(u => u.isJang);
+    drawPixelPortrait(docId('hudPortraitRight'), (jang && jang.phase2) ? 'jang_rage' : st.bossPortrait, game.tick);
+  }
+}
+
+function updateHUD() {
+  docId('resourceText').textContent = Math.floor(game.resource);
+  const penalty = game.incomePenaltyTimer > 0 ? 0.5 : 1.0;
+  const inc = Math.round((14 * game.bonuses.incomeMult + (game.captureOwner === 'player' ? 11 : 0)) * penalty);
+  docId('incomeText').textContent = `(+${inc}/s)`;
+  docId('playerBaseBar').style.width = `${(game.playerBaseHp / game.playerBaseMaxHp) * 100}%`;
+  docId('enemyBaseBar').style.width = `${(game.enemyBaseHp / game.enemyBaseMaxHp) * 100}%`;
+
+  const capPct = ((game.captureVal + 100) / 200) * 100;
+  const capBar = docId('captureBar'); capBar.style.width = `${capPct}%`;
+  const ownerTxt = docId('captureOwnerText');
+  if (game.captureOwner === 'player') { ownerTxt.textContent = '我军掌控 (+11/s)'; ownerTxt.className = 'text-emerald-400'; capBar.className = ''; }
+  else if (game.captureOwner === 'enemy') { ownerTxt.textContent = '敌军掌控'; ownerTxt.className = 'text-rose-400'; capBar.className = 'bg-rose-500'; }
+  else { ownerTxt.textContent = '争夺中'; ownerTxt.className = 'text-amber-300'; capBar.className = 'bg-amber-400'; }
+
+  const unitKeys = ['kc_agent', 'g30_inf', 'airborne1', 'div9_mortar', 'patton', 'hero_jeep'];
+  unitKeys.forEach((id, idx) => {
+    const btn = docId('unitBtn' + idx), tpl = PLAYER_UNITS[id];
+    let cost = tpl.cost;
+    if (id === 'hero_jeep') cost = Math.max(120, tpl.cost - game.bonuses.heroCostReduce);
+    if (id === 'airborne1') cost = Math.max(35, tpl.cost - game.bonuses.airborneCostReduce);
+    const cd = game.unitCds[id], maxCd = tpl.cd * game.bonuses.cdMult;
+    const heroExists = id === 'hero_jeep' && game.units.some(u => u.type === 'hero_jeep');
+    btn.disabled = !game.running || game.resource < cost || cd > 0 || heroExists;
+    docId('cd_' + id).style.width = cd > 0 ? `${(cd / maxCd) * 100}%` : '0%';
+  });
+
+  [['Q','q'],['W','w'],['E','e'],['R','r']].forEach(([U, l]) => {
+    const cd = game.skillCds[l], ov = docId('skillCd' + U), btn = docId('skillBtn' + U);
+    if (cd > 0) { ov.classList.remove('hidden'); ov.textContent = `${Math.ceil(cd)}s`; btn.disabled = true; }
+    else { ov.classList.add('hidden'); btn.disabled = !game.running; }
+  });
+}
+
+/**
+ * =========================================================================
+ * 11. 事件绑定与启动
+ * =========================================================================
+ */
+function bindEvents() {
+  docId('startCampaignBtn').onclick = () => {
+    SoundFX.cheer(); docId('titleModal').classList.add('hidden');
+    game.totalTime = 0; game.totalLosses = 0; game.totalKills = 0;
+    resetBonuses(); startStage(0);
+  };
+  docId('nextDialogueBtn').onclick = () => { dlgIdx++; renderDialogue(); };
+  docId('skipDialogueBtn').onclick = closeDialogue;
+  docId('retryStageBtn').onclick = () => { docId('newspaperModal').classList.add('hidden'); startStage(game.stageIdx); };
+  docId('playAgainBtn').onclick = () => {
+    docId('newspaperModal').classList.add('hidden');
+    game.totalTime = 0; game.totalLosses = 0; game.totalKills = 0;
+    resetBonuses(); startStage(0);
+  };
+
+  ['kc_agent', 'g30_inf', 'airborne1', 'div9_mortar', 'patton', 'hero_jeep'].forEach((id, idx) => {
+    docId('unitBtn' + idx).onclick = () => spawnPlayerUnit(id);
+  });
+  docId('skillBtnQ').onclick = castSkillQ;
+  docId('skillBtnW').onclick = castSkillW;
+  docId('skillBtnE').onclick = castSkillE;
+  docId('skillBtnR').onclick = castSkillR;
+
+  docId('stanceBtn').onclick = e => {
+    SoundFX.click(); game.stance = game.stance === 'charge' ? 'rally' : 'charge';
+    e.target.textContent = game.stance === 'charge' ? '姿态: 全军冲锋' : '姿态: 阵线集结';
+  };
+  docId('speedBtn').onclick = e => {
+    SoundFX.click(); game.speedMult = game.speedMult === 1 ? 2 : 1;
+    e.target.textContent = `${game.speedMult}x`;
+  };
+  docId('pauseBtn').onclick = e => {
+    if (!game.running) return;
+    game.paused = !game.paused; e.target.textContent = game.paused ? '继续' : '暂停';
+  };
+  docId('crtBtn').onclick = e => {
+    const crt = docId('crtOverlay'); crt.classList.toggle('hidden');
+    e.target.textContent = crt.classList.contains('hidden') ? 'CRT:关' : 'CRT:开';
+  };
+  docId('audioBtn').onclick = e => {
+    const on = SoundFX.toggle(); e.target.textContent = on ? '音效/BGM:开' : '音效/BGM:关';
+  };
+
+  window.addEventListener('keydown', e => {
+    if (e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === '1') spawnPlayerUnit('kc_agent');
+    else if (k === '2') spawnPlayerUnit('g30_inf');
+    else if (k === '3') spawnPlayerUnit('airborne1');
+    else if (k === '4') spawnPlayerUnit('div9_mortar');
+    else if (k === '5') spawnPlayerUnit('patton');
+    else if (k === '6') spawnPlayerUnit('hero_jeep');
+    else if (k === 'q') castSkillQ();
+    else if (k === 'w') castSkillW();
+    else if (k === 'e') castSkillE();
+    else if (k === 'r') castSkillR();
+    else if (k === ' ') {
+      e.preventDefault();
+      if (game.running) { game.paused = !game.paused; docId('pauseBtn').textContent = game.paused ? '继续' : '暂停'; }
+    }
+  });
+}
+
+let lastTime = 0;
+function gameLoop(ts) {
+  if (!lastTime) lastTime = ts;
+  const dt = Math.min(0.05, (ts - lastTime) / 1000);
+  lastTime = ts;
+  updateGame(dt);
+  renderGame();
+  requestAnimationFrame(gameLoop);
+}
+
+window.onload = () => {
+  renderUnitIcons();
+  bindEvents();
+  wirePresentation();
+  requestAnimationFrame(gameLoop);
+};
+</script></body></html>
