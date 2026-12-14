@@ -7,3 +7,5 @@ export * from './spritePainter';
 export * from './streetPainter';
 export * from './decalLayer';
 export * from './fxPainter';
+export * from './tacticalPainter';
+export * from './pixelTextBake';

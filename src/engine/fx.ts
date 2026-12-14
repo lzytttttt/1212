@@ -1,4 +1,4 @@
-import type { GameState, SfxName } from './types';
+import type { FloatTextKind, GameState, SfxName } from './types';
 import type { SimNotice } from './types';
 
 /** 仿真实效工具：只写入只读状态，交给渲染层与 HUD 消费，不触碰 Canvas / DOM */
@@ -24,10 +24,11 @@ export function addFloatText(
   x: number,
   y: number,
   text: string,
-  color = '#ffd191'
+  color = '#ffd191',
+  kind: FloatTextKind = 'normal'
 ): void {
   if (state.floatTexts.length > 42) return;
-  state.floatTexts.push({ x, y, text, color, life: 1.05, maxLife: 1.05 });
+  state.floatTexts.push({ x, y, text, color, kind, life: 1.05, maxLife: 1.05 });
 }
 
 export function addExplosion(

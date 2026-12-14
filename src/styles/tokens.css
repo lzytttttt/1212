@@ -13,4 +13,26 @@
   --mono: ui-monospace, Consolas, 'Liberation Mono', monospace;
   --sans: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   --serif: 'Songti SC', SimSun, 'Noto Serif CJK SC', serif;
+
+  /* v0.2 战术界面补充 token（仍保持低饱和冬夜色板） */
+  --screen-bg: #1d2830;
+  --screen-edge: #111a1f;
+  --panel-soft: #1f2d31;
+  --line-soft: #46565a;
+  --ghost-soft: #aebbb4;
+  --amber-ink: #28231b;
+  --amber-faint: #f0c98933;
+  --amber-soft: #f0c98955;
+  --amber-edge: #f0c98999;
+  --morale-track: #384446;
+  --morale-border: #53615f;
+  --morale-notch: #182428;
+  --morale-pulse: #704b48;
+  --defense-bg: #2b332e;
+  --defense-line: #7c7158;
+  --lane-upper: #c6b6a9;
+  --lane-upper-ink: #d8cbbb;
+  --lane-active-bg: #34362f;
+  --shadow-soft: #0c1317cc;
+  --vignette: #0b141b8c;
 }

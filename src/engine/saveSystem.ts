@@ -14,6 +14,8 @@ export interface SaveData {
   totalKills: number;
   totalLosses: number;
   bestTime: Record<string, number>;
+  /** v0.2 首关首次游玩微引导是否已展示 */
+  tutorialSeen: boolean;
 }
 
 const STORAGE_KEY = 'seoul-1979-rts.save.v1';
@@ -44,7 +46,8 @@ function createEmptySave(): SaveData {
     reverseUnlocked: false,
     totalKills: 0,
     totalLosses: 0,
-    bestTime: {}
+    bestTime: {},
+    tutorialSeen: false
   };
 }
 
@@ -62,6 +65,7 @@ export function loadSave(): SaveData {
       codex: Array.isArray(parsed.codex) ? (parsed.codex as PortraitId[]) : [],
       bestRank: parsed.bestRank ?? {},
       bestTime: parsed.bestTime ?? {},
+      tutorialSeen: parsed.tutorialSeen === true,
       reverseUnlocked: parsed.reverseUnlocked === true
     };
   } catch {
@@ -116,7 +120,8 @@ export function recordStageClear(current: SaveData, record: ClearRecord): SaveDa
     bestTime: { ...current.bestTime },
     codex: [...new Set([...current.codex, ...record.portraits])],
     totalKills: current.totalKills + record.kills,
-    totalLosses: current.totalLosses + record.losses
+    totalLosses: current.totalLosses + record.losses,
+    tutorialSeen: current.tutorialSeen || record.stageId === 'coup-01'
   };
 
   const key = `${record.mode}:final`;
@@ -140,7 +145,11 @@ export function recordStageClear(current: SaveData, record: ClearRecord): SaveDa
 
 export function recordStageProgress(current: SaveData, stageId: string): SaveData {
   if (current.clearedStages.includes(stageId)) return current;
-  const next: SaveData = { ...current, clearedStages: [...current.clearedStages, stageId] };
+  const next: SaveData = {
+    ...current,
+    clearedStages: [...current.clearedStages, stageId],
+    tutorialSeen: current.tutorialSeen || stageId === 'coup-01'
+  };
   persistSave(next);
   return next;
 }

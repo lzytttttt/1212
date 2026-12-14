@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#182326">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='16' height='16' fill='%231c282c'/%3E%3Crect x='2' y='4' width='12' height='8' fill='%23f0c989'/%3E%3Crect x='5' y='6' width='6' height='4' fill='%23384a4d'/%3E%3C/svg%3E">
-  <title>1979：汉城冬夜 · v0.1</title>
+  <title>1979：汉城冬夜 · v0.2</title>
 </head>
 <body class="at-title">
   <div id="crtOverlay" class="crt-overlay hidden"></div>
@@ -19,6 +19,7 @@
       <nav aria-label="显示与声音">
         <button id="crtBtn">CRT:关</button>
         <button id="audioBtn">音效/BGM:开</button>
+        <button id="scaleBtn" title="桌面端锁定整数倍像素，铺满模式允许非整数缩放">缩放:整数</button>
         <button id="manualBtn">操作说明</button>
       </nav>
     </header>
@@ -30,8 +31,8 @@
       </div>
       <div class="money">
         <span>政治资金</span>
-        <b id="resourceText">140</b>
-        <em id="incomeText">(+15/s)</em>
+        <b id="resourceText">155</b>
+        <em id="incomeText">(+14/s)</em>
       </div>
     </section>
 
@@ -43,59 +44,63 @@
         </div>
 
         <div class="frame">
-          <canvas id="gameCanvas" width="540" height="230" role="img" aria-label="冬夜横向像素战场"></canvas>
+          <div class="screen" id="screen">
+            <canvas id="gameCanvas" width="540" height="230" role="img" aria-label="冬夜横向像素战场"></canvas>
+            <canvas id="textOverlay" width="540" height="230" aria-hidden="true"></canvas>
+            <div id="telegramVignette" class="telegram-vignette hidden" aria-hidden="true"></div>
 
-          <div id="titleModal">
-            <div class="cover-copy">
-              <span class="cover-date">1979 · 12 · 12</span>
-              <h1>汉城冬夜</h1>
-              <p>第五共和国全明星像素推线战记</p>
-              <div class="title-actions">
-                <button class="start" id="startCampaignBtn">开始战役 <span aria-hidden="true">▶</span></button>
-                <button class="start secondary-start hidden" id="reverseModeBtn">二周目 · 守夜人 <span aria-hidden="true">▶</span></button>
+            <div id="titleModal">
+              <div class="cover-copy">
+                <span class="cover-date">1979 · 12 · 12 <em>V0.2</em></span>
+                <h1>汉城冬夜</h1>
+                <p>第五共和国全明星像素推线战记</p>
+                <div class="title-actions">
+                  <button class="start" id="startCampaignBtn">开始战役 <span aria-hidden="true">▶</span></button>
+                  <button class="start secondary-start hidden" id="reverseModeBtn">二周目 · 守夜人 <span aria-hidden="true">▶</span></button>
+                </div>
+                <p class="title-save" id="titleSaveLine">尚未建立战役档案</p>
+                <p class="title-unlock" id="reverseUnlockHint">通关正传四关后解锁「首都警备司令部视角」</p>
               </div>
-              <p class="title-save" id="titleSaveLine">尚未建立战役档案</p>
-              <p class="title-unlock" id="reverseUnlockHint">通关正传四关后解锁「首都警备司令部视角」</p>
             </div>
-          </div>
 
-          <div class="cam-mark" aria-hidden="true"><i></i> CAM <span id="camN">01</span></div>
+            <div class="cam-mark" aria-hidden="true"><i></i> CAM <span id="camN">01</span></div>
 
-          <div class="capture in-game">
-            <span id="capturePointName">汉南洞岗哨电话亭</span>
-            <b id="captureOwnerText">争夺中</b>
-            <div class="gauge"><i id="captureBar" class="owner-neutral" style="width:50%"></i></div>
-          </div>
-
-          <div id="hudLeftCmd" class="cmd left in-game">
-            <div class="headshot"><canvas id="hudPortraitLeft" width="56" height="56"></canvas><b id="hudLeftName">全斗焕</b></div>
-            <div class="bubble" id="leftSpeechBubble"></div>
-          </div>
-          <div id="hudRightCmd" class="cmd right in-game">
-            <div class="bubble" id="rightSpeechBubble"></div>
-            <div class="headshot"><canvas id="hudPortraitRight" width="56" height="56"></canvas><b id="hudRightName">郑昇和</b></div>
-          </div>
-
-          <div id="warningOverlay" class="warning hidden"><b>⚠ WARNING</b><div id="warningBossText"></div></div>
-          <div id="toastBox" class="toast" role="status"></div>
-
-          <div id="telegramBar" class="telegram-bar hidden" role="status" aria-live="polite">
-            <span class="tg-tag">急电</span>
-            <div class="tg-body"><b id="tgTitle" class="tg-title"></b><span id="tgText" class="tg-text"></span></div>
-            <span id="tgCd" class="tg-cd">10s</span>
-            <div id="tgChoices" class="tg-choices"></div>
-          </div>
-
-          <div id="dialogueModal" class="conversation hidden">
-            <div class="character"><canvas id="portraitCanvas" width="56" height="56"></canvas></div>
-            <div class="dialog-copy">
-              <small id="dialogueStageTag"></small>
-              <h2 id="speakerName"></h2>
-              <p id="dialogueText"></p>
+            <div class="capture in-game">
+              <span id="capturePointName">汉南洞岗哨电话亭</span>
+              <b id="captureOwnerText">争夺中</b>
+              <div class="gauge"><i id="captureBar" class="owner-neutral" style="width:50%"></i></div>
             </div>
-            <div class="dialog-actions">
-              <button id="nextDialogueBtn" class="accent">继续 ▶</button>
-              <button id="skipDialogueBtn">跳过剧情</button>
+
+            <div id="hudLeftCmd" class="cmd left in-game">
+              <div class="headshot"><canvas id="hudPortraitLeft" width="56" height="56"></canvas><b id="hudLeftName">全斗焕</b></div>
+              <div class="bubble" id="leftSpeechBubble"></div>
+            </div>
+            <div id="hudRightCmd" class="cmd right in-game">
+              <div class="bubble" id="rightSpeechBubble"></div>
+              <div class="headshot"><canvas id="hudPortraitRight" width="56" height="56"></canvas><b id="hudRightName">郑昇和</b></div>
+            </div>
+
+            <div id="warningOverlay" class="warning hidden"><b>⚠ WARNING</b><div id="warningBossText"></div></div>
+            <div id="toastBox" class="toast" role="status"></div>
+
+            <div id="telegramBar" class="telegram-bar hidden" role="status" aria-live="polite">
+              <span class="tg-tag">急电</span>
+              <div class="tg-body"><b id="tgTitle" class="tg-title"></b><span id="tgText" class="tg-text"></span></div>
+              <span id="tgCd" class="tg-cd">10s</span>
+              <div id="tgChoices" class="tg-choices"></div>
+            </div>
+
+            <div id="dialogueModal" class="conversation hidden">
+              <div class="character"><canvas id="portraitCanvas" width="56" height="56"></canvas></div>
+              <div class="dialog-copy">
+                <small id="dialogueStageTag"></small>
+                <h2 id="speakerName"></h2>
+                <p id="dialogueText"></p>
+              </div>
+              <div class="dialog-actions">
+                <button id="nextDialogueBtn" class="accent">继续 ▶</button>
+                <button id="skipDialogueBtn">跳过剧情</button>
+              </div>
             </div>
           </div>
         </div>
@@ -114,12 +119,32 @@
       </section>
 
       <div class="hud in-game">
+        <div class="lane-picker" id="lanePicker" aria-label="出兵车道选择">
+          <span class="lane-title">出兵道</span>
+          <button type="button" data-lane="upper" title="车道上半：掩体推进，受击 -20%">上·掩体</button>
+          <button type="button" data-lane="center" title="车道中央：装甲主推，坦克为后方提供掩护">中·装甲</button>
+          <button type="button" data-lane="lower" title="车道下半：侧翼穿插，优先切后排炮兵">下·侧翼</button>
+          <button type="button" data-lane="auto" title="按兵种默认偏好自动分道">自动</button>
+        </div>
         <div class="base"><span id="playerBaseName">保安司阵地</span><div class="gauge"><i id="playerBaseBar"></i></div></div>
         <div class="base other"><span id="enemyBaseName">总长官邸</span><div class="gauge"><i id="enemyBaseBar"></i></div></div>
+        <div class="frontline">
+          <div class="morale" id="moraleBox" title="电台士气：≥75 全军振奋，≤25 触发军心动摇">
+            <span>军心</span>
+            <div class="morale-track"><i id="moraleBar"></i><b class="m25"></b><b class="m75"></b></div>
+            <em id="moraleValue">50</em>
+          </div>
+          <div class="troop" id="troopBox"><span>兵力</span><b id="troopText">0/16</b></div>
+        </div>
+        <div class="defense-strip hidden" id="defenseStrip">
+          <span id="barricadeText">路障 100%</span>
+          <button type="button" id="repairBtn" title="F：消耗政治资金抢修路障">F 抢修</button>
+          <span id="counterWindowText" class="hidden">反攻窗口 12s</span>
+        </div>
         <div class="transport">
-          <button id="stanceBtn">姿态: 全军冲锋</button>
-          <button id="speedBtn">1x</button>
-          <button id="pauseBtn">暂停</button>
+          <button id="stanceBtn">Z/X/C 姿态: 全军冲锋</button>
+          <button id="speedBtn">速度 1x</button>
+          <button id="pauseBtn">空格 暂停</button>
         </div>
       </div>
 
@@ -174,19 +199,23 @@
     </article>
   </div>
 
-  <dialog id="manual">
-    <section class="sheet">
-      <small>FIELD MANUAL　/　1979</small>
-      <h2>操作说明</h2>
-      <p>从汉南洞开始，依次完成四关推线战役。片库里的四幅场景可点击预览。</p>
-      <dl>
-        <dt>1 到 6</dt><dd>招募栏位对应的单位，同时只能有一辆英雄指挥车。</dd>
-        <dt>Q W E R</dt><dd>依次发动「喂？司令官吗」「忠！诚！」「西冰库传票」「白马越界增援」。</dd>
-        <dt>Z / X / C</dt><dd>切换三段式战术姿态：全军冲锋、路障固守、掩护后撤。</dd>
-        <dt>A / B</dt><dd>急电抉择弹出时快速二选一，10 秒内不强制暂停。</dd>
-        <dt>空格</dt><dd>暂停或继续。点击速度按钮切换一倍或二倍速。</dd>
-        <dt>二周目</dt><dd>通关正传后解锁「首都警备司令部视角」，扮演张泰玩与郑柄宙死守汉城。</dd>
-      </dl>
+      <dialog id="manual">
+        <section class="sheet">
+          <small>FIELD MANUAL　/　1979</small>
+          <h2>操作说明</h2>
+          <p>从汉南洞开始，依次完成四关推线战役。片库里的四幅场景可点击预览；v0.2 新增主动选道、出兵预输入、电台士气、政策流派与守城路障。</p>
+          <dl>
+            <dt>1 到 6</dt><dd>招募栏位对应的单位，同时只能有一辆英雄指挥车。</dd>
+            <dt>Q W E R</dt><dd>依次发动「喂？司令官吗」「忠！诚！」「西冰库传票」「白马越界增援」。</dd>
+            <dt>Z / X / C</dt><dd>切换三段式战术姿态：全军冲锋、路障固守、掩护后撤。固守会在 183.6px 处亮起防线。</dd>
+            <dt>↑ / ↓</dt><dd>切换出兵车道：上·掩体 / 中·装甲 / 下·侧翼 / 自动。也可直接点击公路的上中下三段。</dd>
+            <dt>满员或冷却 ≤ 0.4s</dt><dd>点击单位卡会预选 1 个待出击单位（NEXT 呼吸边框）。空位腾出后自动扣费出兵；再次点击取消。</dd>
+            <dt>F</dt><dd>二周目守城专属：在无敌军火力压制时消耗政治资金抢修路障。每 40 秒的反攻窗口内压过中线夺回要害，可削减 15 秒坚守时间。</dd>
+            <dt>A / B</dt><dd>急电抉择弹出时快速二选一，10 秒内不强制暂停。</dd>
+            <dt>空格</dt><dd>暂停或继续。点击速度按钮切换一倍或二倍速。</dd>
+            <dt>军心</dt><dd>0–100。≥75 全军振奋（移速 +8%、占领 +25%）；≤25 触发 15 秒军心动摇，需夺回中场或发动技能稳住。</dd>
+            <dt>二周目</dt><dd>通关正传后解锁「首都警备司令部视角」，扮演张泰玩与郑柄宙死守汉城。</dd>
+          </dl>
       <div class="section-line codex-head"><h2>角色像素图鉴</h2><small>CODEX · 56×56</small></div>
       <div id="codexStrip" class="codex-strip"></div>
       <button id="manualClose" class="accent">返回</button>

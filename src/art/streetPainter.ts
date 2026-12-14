@@ -177,13 +177,7 @@ export function drawStreetFurniture(
   // 5. 逃跑的国防部长卢载铉（含追踪探照灯）
   if (state.ministerX > -15 && state.ministerX < WORLD_W + 15) {
     const x = Math.round(state.ministerX);
-    ctx.fillStyle = '#ffe5b414';
-    ctx.beginPath();
-    ctx.moveTo(x + 2, y);
-    ctx.lineTo(x - 16, 20);
-    ctx.lineTo(x + 20, 20);
-    ctx.closePath();
-    ctx.fill();
+    P([[x + 2, y], [x - 16, 20], [x + 20, 20]], '#ffe5b414');
 
     const runStep = Math.floor(state.tick / 5) % 2;
     R(x - 1, y - 15, 7, 15, '#26323c');
@@ -193,10 +187,6 @@ export function drawStreetFurniture(
     R(x - 1 + runStep, y - 4, 2, 4, '#344451');
     R(x + 4 - runStep, y - 4, 2, 3, '#344451');
     R(x + 5, y - 8, 3, 4, '#6b5040');
-    ctx.fillStyle = p.lamp;
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 7px sans-serif';
-    ctx.fillText('卢部长：先去美军司令部！', x + 2, y - 19);
   }
 
   // 6. 第四关武装直升机

@@ -11,6 +11,9 @@ export type Team = 'player' | 'enemy';
 /** 公路三车道偏好：重型载具固定中道 */
 export type LanePreference = 'upper' | 'center' | 'lower' | 'any';
 
+/** 玩家主动选道：auto 保持 v0.1 的兵种默认偏好 */
+export type DeployLane = 'auto' | 'upper' | 'center' | 'lower';
+
 /** 护甲类型决定克制系数与掩体规则 */
 export type ArmorClass = 'light' | 'shield' | 'heavy' | 'boss';
 
@@ -154,6 +157,26 @@ export interface CoverZone {
   w: number;
 }
 
+/** 二周目守城：可抢修路障 */
+export interface BarricadeDef {
+  x: number;
+  hp: number;
+  repairCost: number;
+  /** 每次抢修恢复的最大生命比例 */
+  repairRatio: number;
+  /** 路障被打断后重建时的初始生命比例 */
+  rebuildHpRatio: number;
+}
+
+/** 二周目守城：周期性反攻窗口 */
+export interface CounterAttackDef {
+  firstAt: number;
+  interval: number;
+  windowSeconds: number;
+  /** 反攻夺回中场要害后削减的坚守秒数 */
+  holdCutSeconds: number;
+}
+
 export interface StageDef {
   id: string;
   order: number;
@@ -179,6 +202,10 @@ export interface StageDef {
   telegramPool: string[];
   /** 二周目防守关：开局基地前已有少量守军 */
   startingUnits?: Array<{ unitId: string; x?: number }>;
+  /** 二周目防守关专属：可抢修路障 */
+  barricade?: BarricadeDef;
+  /** 二周目防守关专属：反攻窗口 */
+  counterAttack?: CounterAttackDef;
 }
 
 /* ------------------------------------------------------------------ */
@@ -198,6 +225,8 @@ export interface TelegramEffect {
   bossEnrage?: boolean;
   loyalCheer?: { seconds: number; atkMult: number; healRatio: number };
   paperBurst?: boolean;
+  /** 军心变化（0–100，可正可负） */
+  morale?: number;
   toast?: string;
   sfx?: 'cheer' | 'telegram' | 'phoneRing' | 'warning';
 }
@@ -302,14 +331,132 @@ export interface BonusState {
   eliteDmgMult: number;
   tankHpMult: number;
   rCdReduce: number;
+  /* -------- v0.2 流派构筑与战术加成 -------- */
+  /** 坦克移动掩护范围额外像素（基础 26px） */
+  tankScreenRange: number;
+  /** 固守姿态额外减伤（叠加在 15% 之上） */
+  fortifyDamageBonus: number;
+  /** 固守姿态额外射程 */
+  fortifyRangeBonus: number;
+  /** 步坦协同额外攻速倍率（基础 +10%） */
+  synergyBonus: number;
+  /** 步坦协同时坦克每秒回血 */
+  tankRegen: number;
+  /** 下车道切后排额外伤害倍率（1 为无加成） */
+  flankDmgMult: number;
+  /** 指挥官技能威力倍率（1 为无加成） */
+  skillPowerMult: number;
+  /** 急电正面军心收益加成 */
+  telegramMoraleBonus: number;
+  /** 中场要害资金倍率（1 为无加成） */
+  captureIncomeMult: number;
+  /** 军心下限（舆论情报线低士气免疫） */
+  moraleFloor: number;
+  /** 抢修路障费用减免 */
+  repairDiscount: number;
+  /** 三条流派已投入的层数 */
+  branchTiers: Record<PolicyBranch, number>;
+  /** 最近一次投入的流派，用于战后「继续深耕 / 转线」二选一 */
+  lastBranch: PolicyBranch | null;
 }
+
+export type PolicyBranch = 'armor' | 'raider' | 'media';
 
 export interface PolicyDef {
   id: string;
   title: string;
   desc: string;
+  branch: PolicyBranch;
+  /** 流派内层级：1 → 3，每关解锁下一层 */
+  tier: 1 | 2 | 3;
   apply: (bonus: BonusState) => void;
 }
 
 /** 战役阵营（正传 / 二周目首都警备司令部视角） */
 export type CampaignMode = 'coup' | 'defense';
+
+/* ------------------------------------------------------------------ */
+/* v0.2 数值调参契约（docs/v0.2/01-gameplay-fun-upgrade.md §5）          */
+/* 所有新增手感参数必须落在 src/data/tuning.ts，禁止散落在引擎里          */
+/* ------------------------------------------------------------------ */
+
+export interface TacticalTuning {
+  coverBadgeColor: string;
+  tankScreenBasePx: number;
+  tankScreenArcColor: string;
+  fortifyLineX: number;
+  fortifyLineColor: string;
+  fortifyLineFadeSeconds: number;
+  fortifyLineIdleAlpha: number;
+  flankMarkSeconds: number;
+  flankDamageMult: number;
+  flankMarkColor: string;
+  retreatArrowColor: string;
+  retreatHealInterval: number;
+  retreatHealPerSecond: number;
+}
+
+export interface DeployTuning {
+  bufferSeconds: number;
+  maxPlayerField: number;
+  maxEnemyField: number;
+  capacityWarnAt: number;
+}
+
+export interface MoraleTuning {
+  initial: number;
+  min: number;
+  max: number;
+  highThreshold: number;
+  lowThreshold: number;
+  highSpeedMult: number;
+  highCaptureMult: number;
+  crisisSeconds: number;
+  crisisCooldown: number;
+  crisisPenaltySeconds: number;
+  crisisPenaltyAtkMult: number;
+  killGain: number;
+  bossKillGain: number;
+  lossPenalty: number;
+  heroLostPenalty: number;
+  captureGain: number;
+  captureLostPenalty: number;
+  skillCastGain: number;
+  cheerGain: number;
+  crisisResolveGain: number;
+  driftPerSecond: number;
+}
+
+export interface SynergyTuning {
+  infantryTankSeconds: number;
+  infantryTankRateMult: number;
+  tankRegenPerSecond: number;
+  artilleryCalibrationReloadMult: number;
+}
+
+export interface FeelTuning {
+  hitstopBoss: number;
+  hitstopCapture: number;
+  hitstopArtillery: number;
+  mortarWarnSeconds: number;
+  mortarShake: number;
+}
+
+export interface DefenseTuning {
+  repairLockRadius: number;
+  repairCooldown: number;
+  windowEnemyAttackMult: number;
+  windowEnemySpawnMult: number;
+}
+
+/** 防滚雪球：玩家三叠加压到敌方基地 25% 时的一次绝地反扑 */
+export interface EnemyEmergencyTuning {
+  atRatio: number;
+  strikeXs: number[];
+  strikeY: number;
+  strikeDamage: number;
+  strikeSplash: number;
+  strikeDelay: number;
+  strikeStep: number;
+  spawnUnitIds: string[];
+}

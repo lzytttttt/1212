@@ -8,6 +8,7 @@
 }
 @media (max-width: 850px) {
   .mast-meta { display: none; }
+  #scaleBtn { display: none; }
   .console { grid-template-columns: 1fr; gap: 9px; }
   .reel { grid-template-columns: 1fr; gap: 4px; }
   .reel canvas { aspect-ratio: 2.8; }
@@ -30,7 +31,8 @@
   .mast button, .transport button { font-size: 10px; padding: 5px 6px; }
   .mast nav { gap: 3px; }
   .monitor-bar, .monitor-foot { padding: 4px 7px; min-height: 24px; font-size: 8px; }
-  .at-title .frame > canvas { height: 260px; object-fit: cover; object-position: 61% center; }
+  .at-title .screen { height: 260px; aspect-ratio: auto; }
+  .at-title .screen > canvas { height: 100%; object-fit: cover; object-position: 61% center; }
   .at-title .cover-copy h1 { font-size: 43px; }
   .cover-copy p { font-size: 11px; }
   .start { font-size: 13px; margin-top: 14px; }
@@ -55,10 +57,13 @@
   .cmd .bubble { font-size: 9px; max-width: 100px; padding: 1px 3px; }
   .capture { font-size: 8px; padding: 2px 4px; }
   .cam-mark { font-size: 8px; right: 5px; top: 5px; }
-  .hud { gap: 6px; padding: 5px 0; }
-  .base { flex: 1; gap: 4px; font-size: 10px; }
+  .hud {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px;
+    padding: 5px 0; align-items: center;
+  }
+  .hud .base { grid-column: 1 / -1; width: 100%; gap: 4px; font-size: 10px; }
   .base .gauge { width: 45px; }
-  .transport { width: 100%; justify-content: flex-end; }
+  .transport { grid-column: 1 / -1; width: 100%; justify-content: flex-end; margin-left: 0; }
   .unit-grid { grid-template-columns: repeat(3, 1fr); }
   .control-card { min-height: 52px; padding: 4px; }
   .unit-grid .control-card { padding-right: 9px; }
@@ -67,7 +72,11 @@
   .unit-grid .control-card small { display: none; }
   .skill-card small { font-size: 9px; }
   .reels .section-line h2, .section-line h2 { font-size: 13px; }
-  .conversation { position: relative; transform: none; left: 0; bottom: 0; width: 100%; padding: 8px; gap: 7px; flex-wrap: wrap; }
+  .conversation {
+    position: fixed; left: 9px; right: 9px; bottom: 9px; width: auto;
+    transform: none; padding: 8px; gap: 7px; flex-wrap: wrap; z-index: 40;
+    max-height: 62vh; overflow: auto;
+  }
   .character canvas { width: 49px; height: 49px; }
   .dialog-copy p { font-size: 12px; }
   .dialog-copy small { font-size: 8px; }
@@ -81,9 +90,15 @@
   .title-save, .title-unlock { font-size: 8px; }
   .sheet #upgradeCards { grid-template-columns: 1fr; }
   .sheet h2 { font-size: 21px; }
+  .lane-picker { grid-column: 1 / -1; width: 100%; }
+  .lane-picker button { font-size: 9px; padding: 3px 4px; }
+  .frontline { grid-column: 1 / -1; }
+  .morale-track { width: 64px; }
+  .defense-strip { grid-column: 1 / -1; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ticker span { animation: none; }
+  .control-card.queued, .troop.full b, .morale.crisis .morale-track i { animation: none; }
   * { scroll-behavior: auto !important; }
 }
 @media (min-width: 851px) {
@@ -104,4 +119,10 @@
   .console .section-line { margin-bottom: 4px; }
   .console .section-line h2 { font-size: 13px; }
   .console .control-card { padding-top: 3px; padding-bottom: 4px; }
+}
+@media (min-width: 1800px) {
+  body:not(.at-title) .shell {
+    width: min(calc(100% - 64px), 1680px);
+    max-width: none;
+  }
 }

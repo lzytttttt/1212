@@ -463,6 +463,8 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
       { unitId: 'def_guard', x: 74 },
       { unitId: 'def_mp', x: 96 }
     ],
+    barricade: { x: 200, hp: 1200, repairCost: 70, repairRatio: 0.32, rebuildHpRatio: 0.4 },
+    counterAttack: { firstAt: 40, interval: 40, windowSeconds: 12, holdCutSeconds: 15 },
     introDialogue: [
       {
         speaker: '张泰玩',
@@ -556,6 +558,8 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
       { unitId: 'def_guard', x: 80 },
       { unitId: 'def_mortar', x: 42 }
     ],
+    barricade: { x: 210, hp: 1400, repairCost: 80, repairRatio: 0.3, rebuildHpRatio: 0.38 },
+    counterAttack: { firstAt: 40, interval: 40, windowSeconds: 12, holdCutSeconds: 15 },
     introDialogue: [
       {
         speaker: '张泰玩',
@@ -673,6 +677,8 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
       { unitId: 'def_guard', x: 100 },
       { unitId: 'def_mortar', x: 44 }
     ],
+    barricade: { x: 195, hp: 1500, repairCost: 80, repairRatio: 0.3, rebuildHpRatio: 0.38 },
+    counterAttack: { firstAt: 40, interval: 40, windowSeconds: 12, holdCutSeconds: 15 },
     introDialogue: [
       {
         speaker: '郑柄宙',
@@ -784,6 +790,8 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
       { unitId: 'def_mp', x: 96 },
       { unitId: 'def_mortar', x: 40 }
     ],
+    barricade: { x: 185, hp: 1700, repairCost: 90, repairRatio: 0.28, rebuildHpRatio: 0.36 },
+    counterAttack: { firstAt: 40, interval: 40, windowSeconds: 12, holdCutSeconds: 15 },
     introDialogue: [
       {
         speaker: '张泰玩',

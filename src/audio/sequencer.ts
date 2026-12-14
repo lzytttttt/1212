@@ -1,8 +1,8 @@
 import type { SoundSynth } from './synth';
 
-/** 三轨动态 8-bit BGM：常规巡逻 / 前线激烈交火 / Boss 红温急板自动切轨 */
+/** 四轨动态 8-bit BGM：巡逻 / 交火 / Boss 急板 / 高军心昂扬轨 */
 
-export type TrackId = 'patrol' | 'battle' | 'boss';
+export type TrackId = 'patrol' | 'battle' | 'boss' | 'fervor';
 
 interface TrackPattern {
   interval: number;
@@ -29,14 +29,31 @@ const TRACKS: Record<TrackId, TrackPattern> = {
     bass: [164.8, 164.8, 196, 164.8, 220, 196, 164.8, 146.8, 164.8, 164.8, 246.9, 220, 196, 185, 164.8, 123.5],
     lead: [0, 659.3, 784, 0, 880, 0, 784, 698.5, 0, 1046, 0, 880, 784, 0, 659.3, 587.3],
     gain: 0.052
+  },
+  fervor: {
+    interval: 165,
+    bass: [130.8, 130.8, 164.8, 130.8, 196, 164.8, 130.8, 123.5, 130.8, 146.8, 196, 174.6, 164.8, 146.8, 130.8, 98],
+    lead: [523.2, 659.3, 784, 659.3, 880, 784, 659.3, 523.2, 587.3, 698.5, 880, 784, 659.3, 587.3, 523.2, 493.8],
+    gain: 0.05
   }
 };
+
+export interface MusicState {
+  intensity: number;
+  bossAlive: boolean;
+  bossPhase2: boolean;
+  morale: number;
+  /** 守城最后 20 秒 / 反攻窗口，节奏收紧 */
+  urgent: boolean;
+}
 
 export class MusicSequencer {
   private timer: number | null = null;
   private step = 0;
   private track: TrackId = 'patrol';
   private active = false;
+  private morale = 50;
+  private urgent = false;
 
   constructor(private readonly synth: SoundSynth) {}
 
@@ -65,30 +82,39 @@ export class MusicSequencer {
   private restartTimer(): void {
     if (this.timer !== null) window.clearInterval(this.timer);
     const pattern = TRACKS[this.track];
+    const interval = Math.round(pattern.interval * (this.urgent ? 0.85 : 1));
     this.timer = window.setInterval(() => {
       if (!this.active || !this.synth.isEnabled()) return;
       const p = TRACKS[this.track];
       const bass = p.bass[this.step % p.bass.length];
       const lead = p.lead[this.step % p.lead.length];
       this.synth.playTone(bass, 0.14, 'triangle', p.gain);
-      if (lead > 0 && this.step % 2 === 1) this.synth.playTone(lead, 0.11, 'square', p.gain * 0.48);
+      if (lead > 0 && (this.step % 2 === 1 || this.morale >= 75)) {
+        this.synth.playTone(lead, 0.11, 'square', p.gain * 0.48);
+      }
       if (this.step % 4 === 0) this.synth.playNoise(0.04, 0.022, 900);
       this.step++;
-    }, pattern.interval);
+    }, interval);
   }
 
-  private selectTrack(intensity: number, bossAlive: boolean, bossPhase2: boolean): TrackId {
-    if (bossAlive && bossPhase2) return 'boss';
-    if (bossAlive || intensity > 1.4) return 'battle';
+  private selectTrack(state: MusicState): TrackId {
+    if (state.bossAlive && state.bossPhase2) return 'boss';
+    if (state.urgent) return 'boss';
+    if (state.bossAlive || state.intensity > 1.4) return 'battle';
+    if (state.morale >= 75) return 'fervor';
     return 'patrol';
   }
 
-  /** 每帧调用：按战场强度自动切轨，红温 Boss 强制急板 */
-  update(intensity: number, bossAlive: boolean, bossPhase2: boolean): void {
-    const desired = this.selectTrack(intensity, bossAlive, bossPhase2);
-    if (desired !== this.track) {
+  /** 每帧调用：按战场强度、军心与守城紧迫度自动切轨 */
+  update(state: MusicState): void {
+    const desired = this.selectTrack(state);
+    const trackChanged = desired !== this.track;
+    const urgentChanged = this.urgent !== state.urgent;
+    this.morale = state.morale;
+    this.urgent = state.urgent;
+    if (trackChanged || urgentChanged) {
       this.track = desired;
-      this.step = 0;
+      if (trackChanged) this.step = 0;
       if (this.timer !== null) this.restartTimer();
     }
   }

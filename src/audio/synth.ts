@@ -7,6 +7,7 @@ import type { SfxName } from '../engine/types';
 export class SoundSynth {
   private ctx: AudioContext | null = null;
   private enabled = true;
+  private unlocked = false;
 
   isEnabled(): boolean {
     return this.enabled;
@@ -18,11 +19,15 @@ export class SoundSynth {
   }
 
   unlock(): void {
+    if (typeof navigator !== 'undefined' && navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+      return;
+    }
+    this.unlocked = true;
     this.ensureCtx();
   }
 
   private ensureCtx(): AudioContext | null {
-    if (!this.enabled) return null;
+    if (!this.enabled || !this.unlocked) return null;
     if (!this.ctx) {
       const Ctor =
         window.AudioContext ??
@@ -36,6 +41,7 @@ export class SoundSynth {
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => undefined);
+      return null;
     }
     return this.ctx;
   }
@@ -127,6 +133,25 @@ export class SoundSynth {
       case 'capture':
         this.playTone(587, 0.1, 'square', 0.055);
         setTimeout(() => this.playTone(880, 0.16, 'square', 0.065), 100);
+        break;
+      case 'radio':
+        this.playTone(1200, 0.03, 'square', 0.045);
+        setTimeout(() => this.playTone(1500, 0.025, 'square', 0.035), 38);
+        break;
+      case 'tick':
+        this.playTone(1000, 0.025, 'square', 0.03);
+        break;
+      case 'block':
+        this.playNoise(0.055, 0.035, 2200);
+        this.playTone(190, 0.05, 'square', 0.025, 95);
+        break;
+      case 'repair':
+        [220, 180, 260].forEach((f, i) =>
+          setTimeout(() => {
+            this.playNoise(0.035, 0.03, 1600);
+            this.playTone(f, 0.06, 'square', 0.04, f * 0.7);
+          }, i * 90)
+        );
         break;
       case 'victory':
         [523, 659, 784, 784, 659, 1046].forEach((n, i) =>

@@ -1,4 +1,5 @@
 import type { PolicyDef } from '../data/schemas';
+import { branchLabel } from '../data/policies';
 
 /** 战间三选一强化卡牌 */
 export class UpgradeModal {
@@ -12,19 +13,25 @@ export class UpgradeModal {
 
   open(pool: readonly PolicyDef[]): void {
     if (!this.cards) return;
-    const picks = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+    const picks = [...pool].slice(0, 3);
     this.cards.textContent = '';
+    const heading = document.getElementById('upgradeTitle');
+    if (heading) heading.textContent = '战后政策：继续深耕，或转投另一流派';
     for (const policy of picks) {
       const button = document.createElement('button');
+      button.dataset.branch = policy.branch;
       const body = document.createElement('div');
+      const branch = document.createElement('small');
+      branch.className = 'upg-branch';
+      branch.textContent = `${branchLabel(policy.branch)} · TIER ${policy.tier}`;
       const title = document.createElement('div');
       title.className = 'upg-title';
       title.textContent = `★ ${policy.title}`;
       const desc = document.createElement('p');
       desc.textContent = policy.desc;
-      body.append(title, desc);
+      body.append(branch, title, desc);
       const footer = document.createElement('div');
-      footer.textContent = '选择并进入下一关 ▶';
+      footer.textContent = '投入该流派并进入下一关 ▶';
       button.append(body, footer);
       button.addEventListener('click', () => {
         this.close();

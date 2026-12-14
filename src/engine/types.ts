@@ -2,6 +2,7 @@ import type {
   ArmorClass,
   BonusState,
   CampaignMode,
+  DeployLane,
   DirectorAction,
   LanePreference,
   SkillId,
@@ -28,8 +29,14 @@ export type SfxName =
   | 'subpoena'
   | 'warning'
   | 'capture'
+  | 'radio'
+  | 'tick'
+  | 'block'
+  | 'repair'
   | 'victory'
   | 'defeat';
+
+export type FloatTextKind = 'normal' | 'emphasis' | 'crit' | 'mitigated' | 'heal';
 
 export interface Unit {
   uid: number;
@@ -73,6 +80,14 @@ export interface Unit {
   parachuting: boolean;
   lastTrackX: number;
   reward: number;
+  /** 连续处于友方坦克掩护范围的秒数（步坦协同） */
+  screenTime: number;
+  /** 掩护后撤状态（渲染撤退箭头） */
+  retreating: boolean;
+  /** 后撤回血飘字节流 */
+  retreatHealTimer: number;
+  /** 下车道首次锁定后排时触发的十字准星脉冲 */
+  flankMarkTimer: number;
 }
 
 export interface Projectile {
@@ -81,6 +96,7 @@ export interface Projectile {
   y: number;
   vx: number;
   vy: number;
+  targetX: number;
   targetY: number;
   gravity: number;
   dmg: number;
@@ -119,6 +135,7 @@ export interface FloatText {
   y: number;
   text: string;
   color: string;
+  kind: FloatTextKind;
   life: number;
   maxLife: number;
 }
@@ -214,6 +231,8 @@ export interface SkillBuffs {
 export interface TelegramState {
   def: TelegramEventDef;
   timer: number;
+  /** 最后一声滴答对应的整秒，防止每帧重复播放 */
+  lastTickSecond: number;
 }
 
 export interface RunStats {
@@ -221,6 +240,29 @@ export interface RunStats {
   enemyKills: number;
   totalLosses: number;
   totalKills: number;
+  /** 二周目守城反攻窗口成功次数 */
+  counterAttacks: number;
+}
+
+export interface BarricadeState {
+  hp: number;
+  maxHp: number;
+  broken: boolean;
+  repairCd: number;
+}
+
+export interface CounterWindowState {
+  active: boolean;
+  timer: number;
+  nextAt: number;
+  claimed: number;
+}
+
+export interface TutorialState {
+  enabled: boolean;
+  coverShown: boolean;
+  tankShown: boolean;
+  telegramShown: boolean;
 }
 
 export interface GameState {
@@ -235,8 +277,18 @@ export interface GameState {
   stageTime: number;
   speedMult: number;
   stance: StanceId;
+  /** 当前姿态持续时间，供固守防线淡入 */
+  stanceTimer: number;
   resource: number;
   maxResource: number;
+  /** 玩家主动选道：auto 恢复兵种默认偏好 */
+  deployLane: DeployLane;
+  /** 选道反馈脉冲（HUD 高亮） */
+  lanePulse: number;
+  /** 预输入队列：最多 1 个待出击单位 */
+  queuedUnitId: string | null;
+  /** 队列确认脉冲（HUD 呼吸边框） */
+  queuePulse: number;
   playerBase: { name: string; hp: number; maxHp: number };
   enemyBase: { name: string; hp: number; maxHp: number };
   leftBarricadeBroken: boolean;
@@ -273,8 +325,27 @@ export interface GameState {
   telegram: TelegramState | null;
   telegramTriggers: number;
   telegramUsed: Set<string>;
+  /** 首关微引导：急电压暗边缘与 A/B 高亮 */
+  telegramTutorialActive: boolean;
   delayedPayouts: Array<{ timer: number; amount: number }>;
   bossEnraged: boolean;
+  /** 防滚雪球：敌方基地 25% 时的绝地反扑是否已触发 */
+  enemyEmergencyTriggered: boolean;
+  /** 电台士气（0–100） */
+  morale: number;
+  moraleCrisis: boolean;
+  moraleCrisisTimer: number;
+  moraleCrisisCooldown: number;
+  moralePenaltyTimer: number;
+  /** 二周目守城：可抢修路障 */
+  barricade: BarricadeState | null;
+  /** 二周目守城：反攻窗口 */
+  counterWindow: CounterWindowState | null;
+  /** 反攻夺回中场要害后削减的坚守秒数 */
+  holdReduction: number;
+  tutorial: TutorialState;
+  /** 首次部署坦克后 3 秒的掩护弧高亮 */
+  tutorialTankFlash: number;
   stats: RunStats;
   notices: SimNotice[];
   sfxQueue: SfxName[];

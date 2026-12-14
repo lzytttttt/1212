@@ -12,11 +12,11 @@ import {
 } from './art';
 import { SoundSynth } from './audio/synth';
 import { MusicSequencer } from './audio/sequencer';
-import type { BonusState, CampaignMode, PolicyDef, SkillId } from './data/schemas';
+import type { BonusState, CampaignMode, DeployLane, PolicyDef, SkillId } from './data/schemas';
 import { COUP_ROSTER, DEFENSE_ROSTER, CODEX_PORTRAITS, type Roster } from './data/units';
 import { COUP_STAGES, DEFENSE_STAGES } from './data/stages';
-import { POLICY_POOL, createBonusState } from './data/policies';
-import { Battle } from './engine/world';
+import { applyPolicy, createBonusState, nextPolicyOffers } from './data/policies';
+import { Battle, surviveRemaining } from './engine/world';
 import {
   computeRank,
   loadSave,
@@ -27,7 +27,10 @@ import {
 } from './engine/saveSystem';
 import type { StanceId } from './engine/types';
 import { applyDecalOps, renderBattle } from './render/battleRenderer';
+import { collectTextFrame } from './render/textFrame';
+import { TextOverlay } from './render/textOverlay';
 import { HudBridge } from './ui/hudBridge';
+import { ScreenScaler } from './ui/screenScaler';
 import { TelegramModal } from './ui/telegramModal';
 import { DialogueModal } from './ui/dialogueModal';
 import { UpgradeModal } from './ui/upgradeModal';
@@ -37,6 +40,11 @@ import { renderCodex } from './ui/codexView';
 const FIXED_STEP = 1 / 60;
 const canvas = document.getElementById('gameCanvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
+const screenEl = document.getElementById('screen') as HTMLElement;
+const frameEl = screenEl.parentElement as HTMLElement;
+const overlayCanvas = document.getElementById('textOverlay') as HTMLCanvasElement;
+const textOverlay = new TextOverlay(overlayCanvas);
+const scaler = new ScreenScaler(screenEl, frameEl, () => textOverlay.resize());
 const decals = new DecalLayer();
 const motionQuiet = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const synth = new SoundSynth();
@@ -68,7 +76,7 @@ const hud = new HudBridge({
   onDeploy: (unitId) => {
     const current = battle;
     if (!current) return;
-    current.deploy(unitId);
+    current.requestDeploy(unitId);
     hud.update(current);
     drainBattleQueues(current);
   },
@@ -76,6 +84,19 @@ const hud = new HudBridge({
     const current = battle;
     if (!current) return;
     current.castSkill(skillId);
+    hud.update(current);
+    drainBattleQueues(current);
+  },
+  onLane: (lane) => {
+    const current = battle;
+    if (!current) return;
+    current.setDeployLane(lane);
+    hud.update(current);
+  },
+  onRepair: () => {
+    const current = battle;
+    if (!current) return;
+    current.repairBarricade();
     hud.update(current);
     drainBattleQueues(current);
   }
@@ -92,7 +113,7 @@ const telegram = new TelegramModal((choice) => {
   }
 });
 const upgrades = new UpgradeModal((policy: PolicyDef) => {
-  policy.apply(bonus);
+  applyPolicy(bonus, policy);
   startStage(stageIndex + 1);
 });
 const newspaper = new NewspaperView({
@@ -119,6 +140,9 @@ function returnToTitle(): void {
   document.body.classList.add('at-title');
   document.getElementById('titleModal')?.classList.remove('hidden');
   hud.setMonitor('战役片库', 'ARCHIVE MONITOR　/　CH 05');
+  scaler.refresh();
+  textOverlay.resize();
+  textOverlay.render(null);
   refreshTitleSave();
   selectReel(selectedReel);
 }
@@ -163,6 +187,8 @@ function startRun(nextMode: CampaignMode): void {
   document.getElementById('titleModal')?.classList.add('hidden');
   upgrades.close();
   newspaper.hide();
+  scaler.refresh();
+  textOverlay.resize();
   synth.unlock();
   hud.setMonitor(
     mode === 'coup' ? '战场监视器' : '首都守备监视器',
@@ -191,7 +217,8 @@ function startStage(index: number): void {
     bonus,
     totalTime,
     totalLosses,
-    totalKills
+    totalKills,
+    showTutorial: mode === 'coup' && index === 0 && !save.tutorialSeen
   });
   hud.setStage(stage);
   hud.update(battle);
@@ -247,7 +274,8 @@ function finishRun(won: boolean): void {
     losses: won ? totalLosses : state.stats.totalLosses,
     rank,
     sceneIndex: state.stage.paletteIndex,
-    reverseJustUnlocked: justUnlocked
+    reverseJustUnlocked: justUnlocked,
+    counterAttacks: state.stats.counterAttacks
   });
   refreshTitleSave();
 }
@@ -260,7 +288,7 @@ function handleOutcome(): void {
     captureStageTotals();
     if (stageIndex < stagesFor(mode).length - 1) {
       if (battle) Object.assign(save, recordStageProgress(save, battle.state.stage.id));
-      upgrades.open(POLICY_POOL);
+      upgrades.open(nextPolicyOffers(bonus));
     } else finishRun(true);
   } else if (phase === 'defeat') {
     resolved = true;
@@ -340,6 +368,15 @@ function wirePresentation(): void {
     target.textContent = enabled ? '音效/BGM:开' : '音效/BGM:关';
   });
 
+  const scaleBtn = document.getElementById('scaleBtn') as HTMLButtonElement | null;
+  if (scaleBtn) {
+    scaleBtn.textContent = scaler.modeLabel();
+    scaleBtn.addEventListener('click', () => {
+      scaler.toggle();
+      scaleBtn.textContent = scaler.modeLabel();
+    });
+  }
+
   document.getElementById('stanceBtn')?.addEventListener('click', cycleStance);
   document.getElementById('speedBtn')?.addEventListener('click', () => {
     if (!battle) return;
@@ -350,6 +387,16 @@ function wirePresentation(): void {
     if (!battle) return;
     battle.togglePause();
     hud.update(battle);
+  });
+
+  canvas.addEventListener('click', (event) => {
+    const current = battle;
+    if (!current) return;
+    const rect = canvas.getBoundingClientRect();
+    const y = ((event.clientY - rect.top) / Math.max(1, rect.height)) * 230;
+    if (y < 188 || y > 222) return;
+    current.setDeployLaneByY(y);
+    hud.update(current);
   });
 
   window.addEventListener('keydown', (event) => {
@@ -364,6 +411,12 @@ function wirePresentation(): void {
     const current = battle;
     if (!current) return;
 
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      current.cycleDeployLane(event.key === 'ArrowUp' ? -1 : 1);
+      hud.update(current);
+      return;
+    }
     if (key === ' ') {
       event.preventDefault();
       current.togglePause();
@@ -394,9 +447,15 @@ function wirePresentation(): void {
       }
       return;
     }
+    if (key === 'f') {
+      current.repairBarricade();
+      hud.update(current);
+      drainBattleQueues(current);
+      return;
+    }
     const unitIndex = Number(key) - 1;
     if (unitIndex >= 0 && unitIndex < roster.playerOrder.length) {
-      current.deploy(roster.playerOrder[unitIndex]);
+      current.requestDeploy(roster.playerOrder[unitIndex]);
       hud.update(current);
       drainBattleQueues(current);
       return;
@@ -407,6 +466,8 @@ function wirePresentation(): void {
       drainBattleQueues(current);
     }
   });
+  window.addEventListener('pointerdown', () => synth.unlock(), { once: true });
+  window.addEventListener('keydown', () => synth.unlock(), { once: true });
 }
 
 function selectReel(index: number): void {
@@ -461,6 +522,7 @@ function frame(timestamp: number): void {
     motionQuiet,
     decals
   });
+  textOverlay.render(collectTextFrame(battle?.state ?? null));
 
   if (frameCount % 6 === 0) {
     hud.update(battle);
@@ -468,9 +530,19 @@ function frame(timestamp: number): void {
   }
 
   if (battle) {
-    const boss = battle.state.units.find((u) => u.isBoss && u.team === 'enemy' && u.hp > 0);
-    music.update(battle.state.intensity, Boolean(boss), Boolean(boss?.phase2));
-    music.setActive(battle.state.running && !battle.state.paused);
+    const state = battle.state;
+    const boss = state.units.find((u) => u.isBoss && u.team === 'enemy' && u.hp > 0);
+    const holdRemain = state.stage.mode === 'defend' ? surviveRemaining(state) : Infinity;
+    const urgent =
+      Boolean(state.counterWindow?.active) || (state.stage.mode === 'defend' && holdRemain <= 20);
+    music.update({
+      intensity: state.intensity,
+      bossAlive: Boolean(boss),
+      bossPhase2: Boolean(boss?.phase2),
+      morale: state.morale,
+      urgent
+    });
+    music.setActive(state.running && !state.paused);
   } else {
     music.setActive(false);
   }
@@ -483,6 +555,8 @@ const titlePortrait = document.getElementById('hudPortraitLeft') as HTMLCanvasEl
 if (titlePortrait) drawPixelPortrait(titlePortrait, 'chun', 0);
 
 wirePresentation();
+scaler.refresh();
+textOverlay.resize();
 requestAnimationFrame(frame);
 
 // 开发/验收用直达参数：?start=coup|defense&auto=1&stage=0
@@ -501,8 +575,20 @@ if (import.meta.env.DEV) {
     getBattle: () => battle,
     startRun,
     startStage,
-    deploy: (unitId: string) => battle?.deploy(unitId),
+    deploy: (unitId: string) => battle?.requestDeploy(unitId),
+    spawnFree: (unitId: string) => battle?.deploy(unitId, true),
+    lane: (lane: DeployLane) => battle?.setDeployLane(lane),
+    repair: () => battle?.repairBarricade(),
     cast: (skillId: SkillId) => battle?.castSkill(skillId),
-    choose: (choice: 'A' | 'B') => battle?.answerTelegram(choice)
+    choose: (choice: 'A' | 'B') => battle?.answerTelegram(choice),
+    offers: () => nextPolicyOffers(bonus),
+    setMorale: (value: number) => {
+      if (battle) battle.state.morale = Math.max(0, Math.min(100, value));
+    },
+    fastForward: (seconds = 30) => {
+      if (!battle) return;
+      const steps = Math.round(seconds * 60);
+      for (let i = 0; i < steps; i++) battle.update(1 / 60);
+    }
   };
 }

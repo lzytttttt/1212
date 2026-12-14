@@ -11,6 +11,8 @@ export interface NewspaperResult {
   rank: RankId;
   sceneIndex: number;
   reverseJustUnlocked: boolean;
+  /** 二周目反攻窗口成功次数 */
+  counterAttacks?: number;
 }
 
 export interface NewspaperHandlers {
@@ -77,9 +79,13 @@ export class NewspaperView {
     } else if (result.won) {
       this.setText('newsHeadline', '光化门防线屹立不倒！首都守军守住汉城');
       this.setText('newsWeather', '天气：暴雪渐止，汉江封冻');
+      const commendation =
+        result.counterAttacks && result.counterAttacks > 0
+          ? ` 另讯：守军把握 ${result.counterAttacks} 次反攻窗口夺回中场要害，为光化门防线赢得宝贵时间，首都警备司令部通令嘉奖。`
+          : '';
       this.setText(
         'newsSummary',
-        '本报讯：保安司的装甲纵队在光化门公路上被首都警备司令部与特战司残部死死挡住。张泰玩司令官的“粉碎叛军号”在弹坑与履带印之间来回机动，郑柄宙与金五郎的忠义特战兵守住了最后一座通信电台。天亮时，汉城仍在守军手中，历史在暴雪中留下了另一种可能……'
+        `本报讯：保安司的装甲纵队在光化门公路上被首都警备司令部与特战司残部死死挡住。张泰玩司令官的“粉碎叛军号”在弹坑与履带印之间来回机动，郑柄宙与金五郎的忠义特战兵守住了最后一座通信电台。天亮时，汉城仍在守军手中，历史在暴雪中留下了另一种可能……${commendation}`
       );
     } else {
       this.setText('newsHeadline', '保安司突破光化门！首都警备司令部失守');

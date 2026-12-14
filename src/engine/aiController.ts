@@ -1,5 +1,6 @@
 import type { GameState } from './types';
 import { spawnPapers } from './fx';
+import { DEFENSE_TUNING } from '../data/tuning';
 
 /**
  * 敌军波次编排与 BOSS 台词轮播。
@@ -24,7 +25,8 @@ export function updateAi(state: GameState, dt: number, api: AiApi): void {
     const pick = wave.pool[Math.floor(Math.random() * wave.pool.length)];
     api.spawnEnemy(pick);
     const jitter = 0.85 + Math.random() * 0.35;
-    state.enemySpawnTimer = wave.interval * jitter * state.enemySpawnRate;
+    const windowSlowdown = state.counterWindow?.active ? DEFENSE_TUNING.windowEnemySpawnMult : 1;
+    state.enemySpawnTimer = wave.interval * jitter * state.enemySpawnRate * windowSlowdown;
   }
 
   // BOSS 台词轮播

@@ -7,6 +7,7 @@ export class TelegramModal {
   private readonly text: HTMLElement | null;
   private readonly cd: HTMLElement | null;
   private readonly choices: HTMLElement | null;
+  private readonly vignette: HTMLElement | null;
   private currentId = '';
   private readonly onChoose: (choice: 'A' | 'B') => void;
 
@@ -17,6 +18,7 @@ export class TelegramModal {
     this.text = document.getElementById('tgText');
     this.cd = document.getElementById('tgCd');
     this.choices = document.getElementById('tgChoices');
+    this.vignette = document.getElementById('telegramVignette');
 
   }
 
@@ -25,10 +27,14 @@ export class TelegramModal {
     if (!this.bar) return;
     if (!telegram) {
       this.bar.classList.add('hidden');
+      this.bar.classList.remove('tutorial');
+      this.vignette?.classList.add('hidden');
       this.currentId = '';
       return;
     }
     this.bar.classList.remove('hidden');
+    this.bar.classList.toggle('tutorial', Boolean(state?.telegramTutorialActive));
+    this.vignette?.classList.toggle('hidden', !state?.telegramTutorialActive);
     if (this.currentId !== telegram.def.id) {
       this.currentId = telegram.def.id;
       if (this.title) this.title.textContent = `《${telegram.def.title}》`;

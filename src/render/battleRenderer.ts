@@ -5,14 +5,16 @@ import {
   drawConvoy,
   drawCutIn,
   drawFlares,
-  drawFloatingTexts,
+  drawGroundTactics,
   drawLetterbox,
   drawPapers,
   drawPhoneWave,
+  drawProjectileWarnings,
   drawRedFlash,
   drawSpotlight,
   drawStrikeMarkers,
   drawStreetFurniture,
+  drawUnitTactics,
   drawUnitSprite,
   drawWeather,
   getPalette,
@@ -20,6 +22,7 @@ import {
   pixelPen
 } from '../art';
 import type { DecalOp, GameState } from '../engine/types';
+import { hasTankScreen, inCover, tankScreenRange } from '../engine/combat';
 
 export interface BattleRenderOptions {
   /** 标题页只渲染城景与氛围 */
@@ -85,6 +88,45 @@ export function renderBattle(
   });
 
   const palette = getPalette(paletteIndex);
+  const tacticalUnits = state.units.map((u) => ({
+    x: u.x,
+    y: u.y,
+    team: u.team,
+    hp: u.hp,
+    maxHp: u.maxHp,
+    isTank: u.isTank,
+    isHero: u.isHero,
+    retreating: u.retreating,
+    flankMarkTimer: u.flankMarkTimer,
+    screened: hasTankScreen(state, u),
+    covered: inCover(state, u)
+  }));
+  const tacticalState = {
+    tick: state.tick,
+    stance: state.stance,
+    stanceTimer: state.stanceTimer,
+    coverZones: state.stage.coverZones,
+    units: tacticalUnits,
+    barricade:
+      state.barricade && state.stage.barricade
+        ? {
+            x: state.stage.barricade.x,
+            hp: state.barricade.hp,
+            maxHp: state.barricade.maxHp,
+            broken: state.barricade.broken,
+            repairCd: state.barricade.repairCd
+          }
+        : null,
+    counterWindow: state.counterWindow,
+    captureOwner: state.captureOwner,
+    deployLane: state.deployLane,
+    lanePulse: state.lanePulse,
+    screenRange: tankScreenRange(state),
+    tankScreenFlash: state.tutorialTankFlash
+  };
+
+  // L2/L3 战术可读性地面层
+  drawGroundTactics(ctx, paletteIndex, tacticalState);
 
   // 残骸（墨线描边 + 暗火）
   const pen = pixelPen(ctx);
@@ -109,6 +151,8 @@ export function renderBattle(
 
   // 照明弹与信号弹
   drawFlares(ctx, state.flares);
+  // 迫击炮落点预警圈
+  drawProjectileWarnings(ctx, state.projectiles, state.tick);
   // L5 炮击落点像素准星
   drawStrikeMarkers(ctx, state.strikes, state.tick);
 
@@ -154,12 +198,14 @@ export function renderBattle(
       );
     });
 
+  // L4 单位状态：掩体盾徽、步坦连接点、后撤箭头、切后准星
+  drawUnitTactics(ctx, paletteIndex, tacticalState);
+
   // L5 炮弹、弹壳、粒子、纸片、飘字
   for (const projectile of state.projectiles) pen.rect(projectile.x, projectile.y, 3, 3, '#ffd191');
   for (const shell of state.shells) pen.rect(shell.x, shell.y, 1, 1, '#d9ba7f');
   for (const particle of state.particles) pen.rect(particle.x, particle.y, particle.size, particle.size, particle.color);
   drawPapers(ctx, state.papers, state.tick);
-  drawFloatingTexts(ctx, state.floatTexts);
 
   // L6 技能与天气
   drawSpotlight(ctx, state.buffs.spotlightX, state.buffs.spotlightTimer);

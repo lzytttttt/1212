@@ -1,6 +1,7 @@
 import { WORLD_H, WORLD_W } from './constants';
 import { getPalette } from './palettes';
 import { pixelPen, seeded, type Point2D } from './pixelPen';
+import { drawCrispPixelText } from './pixelTextBake';
 
 const cityCache: Array<HTMLCanvasElement | undefined> = [];
 
@@ -169,11 +170,12 @@ export function paintCity(index: number): HTMLCanvasElement {
     R(x, y, 12, word.length * 10 + 4, '#37434b');
     R(x + 1, y + 1, 10, word.length * 10 + 2, bg);
     R(x + 2, y + 2, 1, word.length * 10, color + '70');
-    c.font = 'bold 9px "Noto Sans CJK KR",sans-serif';
-    c.textAlign = 'center';
     [...word].forEach((ch, i) => {
-      c.fillStyle = color;
-      c.fillText(ch, x + 6, y + 10 + i * 10);
+      drawCrispPixelText(c, ch, x + 6, y + 1 + i * 10, color, {
+        fontPx: 10,
+        align: 'center',
+        alphaThreshold: 92
+      });
     });
   }
 

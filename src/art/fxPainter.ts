@@ -2,7 +2,6 @@ import type {
   CinemaState,
   CutInState,
   Flare,
-  FloatText,
   Paper,
   Strike,
   WeatherFlake
@@ -10,6 +9,7 @@ import type {
 import { getFacePlate } from './portraitPainter';
 import { pixelPen } from './pixelPen';
 import { WORLD_H, WORLD_W } from './constants';
+import { FEEL_TUNING } from '../data/tuning';
 
 /** 像素特效绘制：全部整数对齐、零 ctx.arc/shadowBlur，技能切屏与复古广播条 */
 
@@ -30,13 +30,6 @@ export function drawCutIn(ctx: CanvasRenderingContext2D, cutIn: CutInState, tick
     R(x + 56, y + 14, 4, 5, '#26323c');
     R(x + 46, y + 13, 9, 1, '#f0c989');
   }
-  ctx.textAlign = 'left';
-  ctx.font = '700 8px "Noto Sans SC", monospace';
-  ctx.fillStyle = cutIn.side === 'left' ? '#99c7ad' : '#d69789';
-  ctx.fillText(cutIn.title, x + (cutIn.phone ? 64 : 46), y + 16);
-  ctx.font = '900 10px "Noto Sans SC", monospace';
-  ctx.fillStyle = '#f2eddc';
-  ctx.fillText(cutIn.text, x + (cutIn.phone ? 64 : 46), y + 32);
 }
 
 export function drawBanner(ctx: CanvasRenderingContext2D, alpha: number): void {
@@ -47,12 +40,6 @@ export function drawBanner(ctx: CanvasRenderingContext2D, alpha: number): void {
   R(WORLD_W / 2 - 62, 62, 124, 22, '#1b262ad9');
   R(WORLD_W / 2 - 62, 62, 124, 1, '#f0c989');
   R(WORLD_W / 2 - 62, 83, 124, 1, '#f0c989');
-  ctx.font = '900 10px "Noto Sans SC", "Malgun Gothic", monospace';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#26323c';
-  ctx.fillText('★ 忠！诚！ ★', WORLD_W / 2 + 1, 78);
-  ctx.fillStyle = '#f0c989';
-  ctx.fillText('★ 忠！诚！ ★', WORLD_W / 2, 77);
   ctx.restore();
 }
 
@@ -62,15 +49,6 @@ export function drawLetterbox(ctx: CanvasRenderingContext2D, cinema: CinemaState
   const { rect: R } = pixelPen(ctx);
   R(0, 0, WORLD_W, lb, '#131c20');
   R(0, WORLD_H - lb, WORLD_W, lb, '#131c20');
-  if (cinema.timer > 0 && lb >= 10) {
-    const shown = cinema.text.slice(0, Math.floor(cinema.charCount));
-    ctx.font = 'bold 9px "Noto Sans SC", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#26323c';
-    ctx.fillText(shown, WORLD_W / 2 + 1, WORLD_H - 3);
-    ctx.fillStyle = '#f0c989';
-    ctx.fillText(shown, WORLD_W / 2, WORLD_H - 4);
-  }
 }
 
 export function drawSpotlight(ctx: CanvasRenderingContext2D, x: number, timer: number): void {
@@ -137,24 +115,17 @@ export function drawWeather(ctx: CanvasRenderingContext2D, weather: WeatherFlake
   }
 }
 
-export function drawFloatingTexts(ctx: CanvasRenderingContext2D, texts: FloatText[]): void {
-  ctx.font = 'bold 8px "Noto Sans SC", "Microsoft YaHei", monospace';
-  ctx.textAlign = 'center';
-  for (const text of texts) {
-    ctx.globalAlpha = Math.max(0, text.life / text.maxLife);
-    ctx.fillStyle = '#26323c';
-    ctx.fillText(text.text, Math.round(text.x) + 1, Math.round(text.y) + 1);
-    ctx.fillStyle = text.color;
-    ctx.fillText(text.text, Math.round(text.x), Math.round(text.y));
-  }
-  ctx.globalAlpha = 1;
-}
-
 export function drawStrikeMarkers(ctx: CanvasRenderingContext2D, strikes: Strike[], tick: number): void {
-  const { crosshair } = pixelPen(ctx);
+  const { crosshair, pixelEllipse } = pixelPen(ctx);
   const blink = Math.floor(tick / 5) % 2 === 0;
   for (const strike of strikes) {
-    crosshair(strike.x, strike.y, strike.team === 'player' ? '#f0c989' : '#d69789', blink);
+    const color = strike.team === 'player' ? '#ffd891' : '#d69789';
+    crosshair(strike.x, strike.y, color, blink);
+    if (strike.timer <= FEEL_TUNING.mortarWarnSeconds) {
+      const progress = 1 - Math.max(0, strike.timer) / FEEL_TUNING.mortarWarnSeconds;
+      const radius = 18 - progress * 12;
+      pixelEllipse(strike.x, strike.y, radius, Math.max(2, radius * 0.32), color, true);
+    }
   }
 }
 

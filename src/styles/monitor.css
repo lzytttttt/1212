@@ -67,8 +67,20 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 }
 .monitor-bar b { font: 700 12px var(--sans); color: var(--ivory); }
 .monitor-bar i, .cam-mark i { display: inline-block; width: 6px; height: 6px; background: var(--orange); margin-right: 8px; }
-.frame { position: relative; isolation: isolate; background: #1d2830; }
-.frame > canvas { width: 100%; height: auto; aspect-ratio: 540 / 230; }
+.frame {
+  position: relative; isolation: isolate; background: var(--screen-edge);
+  display: flex; align-items: center; justify-content: center;
+}
+.screen {
+  position: relative; width: 100%; aspect-ratio: 540 / 230; overflow: hidden;
+  background: var(--screen-bg);
+}
+.screen > canvas { display: block; width: 100%; height: 100%; }
+#gameCanvas { position: absolute; inset: 0; z-index: 0; }
+#textOverlay {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  image-rendering: auto;
+}
 .cam-mark {
   position: absolute; right: 12px; top: 10px; font-size: 10px; color: #ece7ce;
   padding: 3px 7px; background: #16202bbb; pointer-events: none; z-index: 3;
@@ -83,13 +95,14 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 
 .cover-copy { position: relative; z-index: 1; color: var(--ivory); }
 #titleModal {
-  position: absolute; inset: 0; display: flex; align-items: center; padding: 0 6%;
+  position: absolute; inset: 0; z-index: 7; display: flex; align-items: center; padding: 0 6%;
   background: linear-gradient(90deg, #111c2bde 0%, #192331b8 26%, #1d263046 48%, transparent 69%);
 }
 .cover-date {
   font-weight: 700; font-size: clamp(12px, 1.16vw, 17px); color: #f2c68c;
   background: #2a343a9c; border-left: 3px solid var(--orange); padding: 4px 8px;
 }
+.cover-date em { font-style: normal; font-size: .72em; color: var(--mint); letter-spacing: .1em; }
 .cover-copy h1 {
   font-family: var(--serif); font-size: clamp(44px, 6.4vw, 88px); letter-spacing: .07em;
   line-height: 1.2; margin: 13px 0 5px; font-weight: 900; color: #f6e8c9; text-shadow: 3px 4px #303542;
@@ -128,7 +141,7 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .capture {
   position: absolute; top: 9px; left: 50%; transform: translateX(-50%);
   display: flex; align-items: center; gap: 6px; font-size: 10px;
-  background: #172429e6; padding: 4px 8px; border: 1px solid #71817d;
+  background: #172429e6; padding: 4px 8px; border: 1px solid #71817d; z-index: 3;
 }
 .capture b { white-space: nowrap; }
 .gauge { width: 80px; height: 5px; background: #394446; overflow: hidden; }
@@ -200,9 +213,75 @@ h1, h2, h3, p, dl, dd { margin: 0; }
   background: #ebc48c; color: #342f2a; border: 1px solid #ffe0a8; font-size: 12px; padding: 5px 10px;
 }
 
-.hud { justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.hud { justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .base { gap: 7px; font-size: 12px; white-space: nowrap; }
 .transport { gap: 5px; margin-left: auto; }
+
+/* 主动选道：极简三道指示灯 */
+.lane-picker { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.lane-picker .lane-title { font: 700 9px var(--mono); color: var(--ghost); letter-spacing: .08em; margin-right: 2px; }
+.lane-picker button {
+  padding: 3px 5px; font-size: 10px; background: var(--panel-soft); border-color: var(--line-soft); color: var(--ghost-soft);
+}
+.lane-picker button[aria-pressed="true"] {
+  border-color: var(--amber); color: var(--amber); background: var(--lane-active-bg);
+}
+.lane-picker button[data-lane="upper"][aria-pressed="true"] { border-color: var(--lane-upper); color: var(--lane-upper-ink); }
+.lane-picker button[data-lane="center"][aria-pressed="true"] { border-color: var(--orange); color: var(--orange); }
+.lane-picker button[data-lane="lower"][aria-pressed="true"] { border-color: var(--mint); color: var(--mint); }
+
+/* 电台军心与 16 人容量 */
+.frontline { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; }
+.morale, .troop { display: flex; align-items: center; gap: 5px; font-size: 10px; white-space: nowrap; }
+.morale > span, .troop > span { color: var(--ghost); font: 9px var(--mono); letter-spacing: .08em; }
+.morale em { font: 700 11px var(--mono); font-style: normal; color: var(--amber); min-width: 2ch; text-align: right; }
+.morale-track {
+  position: relative; width: 88px; height: 6px; background: var(--morale-track);
+  border: 1px solid var(--morale-border); overflow: hidden;
+}
+.morale-track i { display: block; height: 100%; width: 50%; background: var(--amber); transition: width .16s linear; }
+.morale-track b { position: absolute; top: 0; width: 1px; height: 100%; background: var(--morale-notch); }
+.morale-track .m25 { left: 25%; }
+.morale-track .m75 { left: 75%; }
+.morale.high em { color: var(--mint); }
+.morale.high .morale-track i { background: var(--mint); }
+.morale.low em { color: var(--rose); }
+.morale.low .morale-track i { background: var(--rose); }
+.morale.crisis .morale-track { border-color: var(--rose); }
+@keyframes morale-pulse {
+  0%, 100% { background-color: var(--rose); }
+  50% { background-color: var(--morale-pulse); }
+}
+.morale.crisis .morale-track i { animation: morale-pulse 1s steps(2, end) infinite; }
+.troop b { font: 700 12px var(--mono); color: var(--ivory); }
+.troop.warn b { color: var(--amber); }
+.troop.full b { color: var(--rose); }
+@keyframes troop-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+.troop.full b { animation: troop-pulse .9s steps(2, end) infinite; }
+
+/* 二周目守城：路障与反攻窗口 */
+.defense-strip { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--ghost); }
+.defense-strip button {
+  padding: 3px 7px; font-size: 10px; color: var(--amber);
+  border-color: var(--defense-line); background: var(--defense-bg);
+}
+.defense-strip button:disabled { opacity: .45; }
+.defense-strip #barricadeText { font: 700 10px var(--mono); }
+.defense-strip .counter-active { color: var(--mint); font-weight: 800; }
+.defense-strip .counter-wait { color: var(--ghost); }
+
+/* 首关急电微引导：压暗边缘、聚焦 A/B */
+.telegram-vignette {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 42%, var(--vignette) 100%);
+}
+.telegram-bar.tutorial {
+  box-shadow: 0 0 0 2px var(--amber-soft), 3px 4px var(--shadow-soft);
+}
+.telegram-bar.tutorial .tg-choice { outline: 1px solid var(--ivory); outline-offset: 1px; }
 
 .console { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; padding: 13px 0; }
 .unit-grid, .skill-grid { display: grid; gap: 4px; }
@@ -219,6 +298,20 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .control-card canvas { height: 28px; width: 44px; margin: 0 0 3px; }
 .unit-grid .control-card canvas { width: 40px; height: 27px; object-fit: contain; object-position: left center; }
 .control-card.hero { border-color: #967b55; }
+.control-card.queued {
+  border-color: var(--amber);
+  animation: queue-breathe 1.1s ease-in-out infinite;
+}
+@keyframes queue-breathe {
+  0%, 100% { box-shadow: inset 0 0 0 1px var(--amber-faint); }
+  50% { box-shadow: inset 0 0 0 2px var(--amber-edge); }
+}
+.control-card .next-tag {
+  position: absolute; right: 3px; bottom: 4px; z-index: 2;
+  background: var(--amber); color: var(--amber-ink); font: 800 8px var(--mono);
+  letter-spacing: .06em; padding: 0 2px; line-height: 1.5;
+}
+.control-card.queued canvas { opacity: .8; }
 .skill-card { background: #302d2e; }
 .skill-card canvas { width: 27px; height: 27px; margin-bottom: 4px; }
 .coolbar { position: absolute; bottom: 0; left: 0; height: 2px; background: var(--amber); }
@@ -262,13 +355,20 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .sheet dt { color: var(--amber); font: 700 13px var(--mono); margin-top: 10px; }
 .sheet dl { margin: 14px 0; }
 .sheet button { padding: 8px 15px; }
-.sheet #upgradeCards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sheet #upgradeCards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .sheet #upgradeCards button {
   position: relative; text-align: left; padding: 14px 12px; background: #2c3838;
   border-top: 3px solid var(--amber); display: flex; flex-direction: column; justify-content: space-between; gap: 9px;
 }
 .sheet #upgradeCards p { font-size: 12px; margin-top: 6px; }
 .sheet #upgradeCards button > div:last-child { font-size: 11px; color: var(--mint); }
+.sheet #upgradeCards .upg-branch {
+  display: block; font: 9px var(--mono); color: var(--ghost);
+  letter-spacing: .08em; margin-bottom: 5px;
+}
+.sheet #upgradeCards button[data-branch="armor"] { border-top-color: var(--orange); }
+.sheet #upgradeCards button[data-branch="raider"] { border-top-color: var(--mint); }
+.sheet #upgradeCards button[data-branch="media"] { border-top-color: var(--amber); }
 
 .codex-head { margin-top: 16px; }
 .codex-strip { display: flex; gap: 8px; flex-wrap: wrap; }
