@@ -8,6 +8,7 @@
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Canvas 540×230](https://img.shields.io/badge/Canvas-540%C3%97230-33454e)
 ![Campaign 4+4](https://img.shields.io/badge/Campaign-4%20%2B%204-8a5a5a)
+[![License: MIT](https://img.shields.io/badge/License-MIT-9c7a5a)](LICENSE)
 
 > 一台 1979 年的电视，三条看不见的车道，四场直播，以及一屋子你在历史课本里见过的熟人。
 >
@@ -255,6 +256,7 @@ window.__seoul1979.choose('A')      // 替历史做决定
 │   ├── ui/                  # HUD / 急电 / 对话 / 强化 / 报纸 / 图鉴
 │   └── styles/              # 监视器外壳、CRT、响应式
 ├── index.html               # 语义化外壳：监视器、报纸、野战手册
+├── LICENSE                  # MIT 授权
 └── vite.config.ts
 ```
 
@@ -290,7 +292,13 @@ window.__seoul1979.choose('A')      // 替历史做决定
 
 游戏中的历史人物仅作为像素角色出现；现实中的 12·12 军事政变远比 540×230 的画面残酷。本作不美化政治暴力，也不试图还原任何人的真实动机。
 
-游戏本体不含商业美术或音频素材：所有画面由代码绘制，所有声音由 Web Audio 实时合成。本项目仅供学习与技术交流。
+游戏本体不含商业美术或音频素材：所有画面由代码绘制，所有声音由 Web Audio 实时合成。代码许可见下文。
+
+## 📜 许可证
+
+代码以 [MIT License](LICENSE) 授权：你可以自由使用、修改、分发甚至拿去卖钱，只要保留版权声明即可。
+
+游戏中的历史人物与事件属于公共历史题材，本作只是像素化演绎；相关说明见上一节。
 
 ---
 
