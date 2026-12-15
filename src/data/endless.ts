@@ -5,6 +5,13 @@ import type { StageDef } from './schemas';
  * 玩家扮演保安司死守光化门阵地，波次、政策抽取与环境变体全部由 ENDLESS_STAGE.endless 驱动。
  */
 
+/** v0.4.5：政策卡池耗尽后的「寒夜补给」数值单一事实源（main 与 balanceSim 共用） */
+export const ENDLESS_SUPPLY = {
+  healRatio: 0.03,
+  resource: 30,
+  commandPoints: 1
+} as const;
+
 export const ENDLESS_STAGE: StageDef = {
   id: 'endless-gyeongbok',
   order: 1,
@@ -56,15 +63,18 @@ export const ENDLESS_STAGE: StageDef = {
   ],
   barricade: { x: 190, hp: 1500, repairCost: 80, repairRatio: 0.3, rebuildHpRatio: 0.4 },
   endless: {
-    firstWaveDelay: 5,
-    waveInterval: 8.5,
-    minInterval: 4.5,
-    intervalDecay: 0.15,
+    firstWaveDelay: 6,
+    waveInterval: 10,
+    minInterval: 6.8,
+    intervalDecay: 0.12,
     baseCount: 1,
     maxCount: 6,
     countEveryWaves: 2,
-    hpGrowthPerWave: 0.05,
-    dmgGrowthPerWave: 0.03,
+    hpGrowthPerWave: 0.055,
+    dmgGrowthPerWave: 0.032,
+    lateGrowthFromWave: 15,
+    lateHpGrowthPerWave: 0.04,
+    lateDmgGrowthPerWave: 0.022,
     policyEveryWaves: 3,
     bossEveryWaves: 5,
     bossIds: ['boss_jeong', 'boss_kim_jg', 'boss_jbj', 'boss_kim_or', 'boss_jang'],
@@ -72,7 +82,15 @@ export const ENDLESS_STAGE: StageDef = {
       { fromWave: 1, pool: ['guard', 'mp_white'] },
       { fromWave: 3, pool: ['guard', 'mp_white', 'swc_elite'] },
       { fromWave: 5, pool: ['guard', 'mp_white', 'swc_elite', 'enemy_apc', 'enemy_mortar'] },
-      { fromWave: 8, pool: ['guard', 'mp_white', 'swc_elite', 'enemy_apc', 'enemy_mortar', 'enemy_apc'] }
+      { fromWave: 8, pool: ['guard', 'mp_white', 'swc_elite', 'enemy_apc', 'enemy_mortar', 'enemy_apc'] },
+      {
+        fromWave: 15,
+        pool: ['swc_elite', 'enemy_apc', 'enemy_mortar', 'mp_white', 'enemy_apc']
+      },
+      {
+        fromWave: 20,
+        pool: ['swc_elite', 'enemy_apc', 'enemy_mortar', 'enemy_apc', 'boss_kim_or']
+      }
     ],
     mutators: [
       { atWave: 5, modifierId: 'blizzard' },

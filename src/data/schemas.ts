@@ -131,6 +131,132 @@ export interface ScriptedEventDef {
 }
 
 /* ------------------------------------------------------------------ */
+/* v0.4 过场剧情动画契约（docs/v0.4/01-cutscene-engine-architecture.md）  */
+/* ------------------------------------------------------------------ */
+
+export interface CutsceneCamera {
+  /** 镜头焦点中心 X (0..540) */
+  x: number;
+  /** 镜头焦点中心 Y (0..230) */
+  y: number;
+  /** 缩放倍率 (1.0 ~ 1.45) */
+  zoom: number;
+}
+
+export type CutscenePose = 'idle' | 'walk' | 'salute' | 'aim' | 'recoil' | 'parachute';
+
+export interface CutsceneActor {
+  id: string;
+  /** 直接复用 spritePainter.ts 的兵种 / Boss / 车辆键名 */
+  spriteKey: string;
+  side: Team;
+  x: number;
+  /** 公路 y 范围 194..218 */
+  y: number;
+  facing: 1 | -1;
+  pose?: CutscenePose;
+  hidden?: boolean;
+}
+
+export type CutsceneBgm = 'tension' | 'epilogue' | 'patrol' | 'silence';
+export type CutsceneSfx =
+  | 'phoneRing'
+  | 'phoneHangup'
+  | 'typewriter'
+  | 'gunshot'
+  | 'siren'
+  | 'shutter';
+export type CutsceneFxKind =
+  | 'flare'
+  | 'shake'
+  | 'gunshotFlash'
+  | 'snowGust'
+  | 'searchlight';
+
+export type CutsceneStep =
+  /** 1. 章节时间地点卡（纯黑/暗幕 + 复古电报打字机） */
+  | {
+      type: 'titleCard';
+      timestamp: string;
+      location: string;
+      subtitle?: string;
+      duration: number;
+    }
+  /** 2. 画面淡入/淡出（黑幕或白闪） */
+  | { type: 'fade'; toAlpha: number; color?: '#000000' | '#ffffff'; duration: number }
+  /** 3. 虚拟相机推拉摇移（自动平滑缓动；v0.4.5 支持 focusActors 动态聚焦演员） */
+  | {
+      type: 'camera';
+      x: number;
+      y: number;
+      zoom: number;
+      duration: number;
+      ease?: 'linear' | 'easeOut' | 'easeInOut';
+      /** 动态聚焦这些演员的包围盒中心（随演员走位实时跟随），x/y 退化为兜底 */
+      focusActors?: string[];
+      /** 在演员焦点基础上的像素偏移（可用于构图留白） */
+      focusOffsetX?: number;
+      focusOffsetY?: number;
+    }
+  /** 4. 演员进场 / 走位 / 动作（复用 spritePainter） */
+  | { type: 'spawnActor'; actor: CutsceneActor }
+  | {
+      type: 'moveActor';
+      id: string;
+      toX: number;
+      toY?: number;
+      duration: number;
+      pose?: CutscenePose;
+      /** 显式允许面朝方向与水平位移相反（倒走/背身撤离等特殊调度） */
+      allowBackpedal?: boolean;
+    }
+  | { type: 'actorPose'; id: string; pose: CutscenePose; facing?: 1 | -1 }
+  /** 5. 电影底部字幕（可自动走完或等待按键） */
+  | {
+      type: 'caption';
+      speaker?: string;
+      text: string;
+      portrait?: string;
+      waitForClick?: boolean;
+      minDuration?: number;
+    }
+  /** 6. 招牌镜头：双人电话对峙分屏（左右头像 + 电话脉冲线） */
+  | {
+      type: 'phoneDuel';
+      leftPortrait: string;
+      rightPortrait: string;
+      activeSide: 'left' | 'right';
+      speaker: string;
+      tag: string;
+      text: string;
+      waitForClick?: boolean;
+    }
+  /** 7. 场景特效与音频（复用现有粒子/照明弹/震屏/BGM） */
+  | {
+      type: 'fx';
+      kind: CutsceneFxKind;
+      x?: number;
+      y?: number;
+      intensity?: number;
+    }
+  | { type: 'audio'; bgm?: CutsceneBgm; sfx?: CutsceneSfx }
+  /** 8. 纯等待停顿（支持并行组 parallel） */
+  | { type: 'wait'; duration: number }
+  | { type: 'parallel'; steps: CutsceneStep[] };
+
+export interface CutsceneScript {
+  id: string;
+  stageId: string;
+  timing: 'pre' | 'post' | 'ending';
+  /** 复用 cityPainter 0..3 */
+  paletteIndex: number;
+  skippable: boolean;
+  steps: CutsceneStep[];
+  /** v0.4 胶片回放 / 调试菜单显示名 */
+  label?: string;
+}
+
+/* ------------------------------------------------------------------ */
 /* 关卡                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -214,6 +340,12 @@ export interface EndlessDef {
   countEveryWaves: number;
   hpGrowthPerWave: number;
   dmgGrowthPerWave: number;
+  /** v0.4.5：从该波次开始进入加速成长（分段线性） */
+  lateGrowthFromWave: number;
+  /** v0.4.5：加速阶段每波额外生命成长率 */
+  lateHpGrowthPerWave: number;
+  /** v0.4.5：加速阶段每波额外伤害成长率 */
+  lateDmgGrowthPerWave: number;
   policyEveryWaves: number;
   bossEveryWaves: number;
   bossIds: string[];
@@ -241,7 +373,10 @@ export interface StageDef {
   /** 上车道掩体区（敌方迫击炮无视） */
   coverZones: CoverZone[];
   waves: WaveDef[];
+  /** 剧情对白：过场关卡用于图鉴解锁与关闭过场时的兜底；无过场关卡直接弹出 */
   introDialogue: DialogueLine[];
+  /** v0.4.5：局内开战提示（关键战术提示，保证过场关卡也能在战斗中看到） */
+  tacticalTip?: string;
   scriptedEvents: ScriptedEventDef[];
   telegramPool: string[];
   /** 二周目防守关：开局基地前已有少量守军 */

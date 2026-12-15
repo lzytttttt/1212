@@ -62,6 +62,9 @@ export class HudBridge {
   private readonly unitCards = new Map<string, UnitCard>();
   private readonly skillCards = new Map<SkillId, SkillCard>();
   private toastTimer = 0;
+  private toastQueue: string[] = [];
+  private toastShowing = false;
+  private warningTimer = 0;
   private bubbleTimers: Record<'left' | 'right', number> = { left: 0, right: 0 };
   private aimingSkill: SkillId | null = null;
 
@@ -268,8 +271,14 @@ export class HudBridge {
     }
 
     if (!battle || !state) {
-      for (const card of this.unitCards.values()) card.button.disabled = true;
-      for (const card of this.skillCards.values()) card.button.disabled = true;
+      for (const card of this.unitCards.values()) {
+        card.button.disabled = true;
+        card.button.setAttribute('aria-disabled', 'true');
+      }
+      for (const card of this.skillCards.values()) {
+        card.button.disabled = true;
+        card.button.setAttribute('aria-disabled', 'true');
+      }
       return;
     }
 
@@ -289,18 +298,35 @@ export class HudBridge {
         state.units.filter((u) => u.team === 'player' && u.def.id === def.id).length >= def.maxActive;
       const queued = state.queuedUnitId === unitId;
       const bufferReady = cd <= DEPLOY_TUNING.bufferSeconds;
-      card.button.classList.toggle('queued', queued);
-      card.nextTag.classList.toggle('hidden', !queued);
-      card.button.disabled =
+      const insufficient = state.resource < cost;
+      const cooling = !queued && !bufferReady && !fieldFull;
+      const blocked =
         !state.running ||
         state.paused ||
         maxActiveReached ||
-        (!queued && (state.resource < cost || (!bufferReady && !fieldFull)));
+        (!queued && (insufficient || cooling));
+      card.button.classList.toggle('queued', queued);
+      card.nextTag.classList.toggle('hidden', !queued);
+      // v0.4.5：保持视觉禁用但允许点击，走统一原因提示而非浏览器静默吞掉 click
+      card.button.disabled = false;
+      card.button.setAttribute('aria-disabled', String(blocked));
+      const blockedReason = maxActiveReached
+        ? '场上已达数量上限'
+        : insufficient
+          ? `政治资金不足（需要 ${cost}，当前 ${Math.floor(state.resource)}）`
+          : cooling
+            ? `冷却中（${cd.toFixed(1)}s）`
+            : state.paused
+              ? '战斗暂停中'
+              : '';
       card.button.title = queued
         ? `${def.name} 已预选：空位/冷却就绪后自动出击，再次点击取消。`
         : `${def.name} · 推荐车道：${LANE_LABEL[def.lane]} · ${
             def.description ?? ''
-          }${fieldFull ? ' · 满员时可点击预选' : ''}`;
+          }${fieldFull ? ' · 满员时可点击预选' : ''}${
+            blocked && blockedReason ? ` · ${blockedReason}` : ''
+          }`;
+      card.button.setAttribute('aria-label', `派遣${def.name}${blocked ? `（${blockedReason}）` : ''}`);
     }
 
     for (const skill of battle.skills) {
@@ -309,16 +335,27 @@ export class HudBridge {
       const cd = state.skillCooldowns[skill.id];
       const cost = COMMAND_TUNING.costs[skill.id];
       const insufficient = state.commandPoints < cost;
+      const blocked = !state.running || state.paused || cd > 0 || insufficient;
       card.button.classList.toggle('insufficient', cd <= 0 && insufficient);
       card.button.classList.toggle('aiming', this.aimingSkill === skill.id);
+      card.button.disabled = false;
+      card.button.setAttribute('aria-disabled', String(blocked));
       if (cd > 0) {
         card.cooldown.classList.remove('hidden');
         card.cooldown.textContent = `${Math.ceil(cd)}s`;
-        card.button.disabled = true;
       } else {
         card.cooldown.classList.add('hidden');
-        card.button.disabled = !state.running || state.paused || insufficient;
       }
+      const reason = state.paused
+        ? '战斗暂停中'
+        : cd > 0
+          ? `冷却中 ${Math.ceil(cd)}s`
+          : insufficient
+            ? `指挥点不足（需要 ${cost}，当前 ${state.commandPoints}）`
+            : '';
+      card.button.title = `${skill.name} · ${skill.desc} · 冷却 ${skill.cooldown}s · 消耗 ${cost} 指挥点${
+        reason ? ` · ${reason}` : ''
+      }`;
     }
 
     if (state.tick % 6 === 0) {
@@ -390,13 +427,26 @@ export class HudBridge {
     text.textContent = barricade.broken ? '路障 已破' : `路障 ${ratio}%`;
     text.className = barricade.broken || ratio < 30 ? 'owner-enemy' : ratio < 65 ? 'owner-neutral' : 'owner-player';
     const full = !barricade.broken && barricade.hp >= barricade.maxHp;
-    repair.disabled = state.paused || !state.running || barricade.repairCd > 0 || full || underFire;
+    const repairCost = Math.max(
+      0,
+      (state.stage.barricade?.repairCost ?? 0) - state.bonus.repairDiscount
+    );
+    const repairBlocked = state.paused || !state.running || barricade.repairCd > 0 || full || underFire;
+    const poor = !full && state.resource < repairCost;
+    repair.disabled = false;
+    repair.setAttribute('aria-disabled', String(repairBlocked || poor));
+    repair.classList.toggle('poor', poor);
     if (barricade.repairCd > 0) repair.textContent = `抢修 ${Math.ceil(barricade.repairCd)}s`;
     else if (underFire && !full) repair.textContent = '压制中';
-    else repair.textContent = 'F 抢修';
-    repair.title = underFire && !full
-      ? `路障正遭受火力压制（${barricade.lastHitTimer.toFixed(1)}s），暂时无法抢修`
-      : 'F：消耗政治资金抢修路障；路障受击后 2.5 秒内无法抢修';
+    else repair.textContent = `F 抢修 -${repairCost}`;
+    repair.title =
+      underFire && !full
+        ? `路障正遭受火力压制（${barricade.lastHitTimer.toFixed(1)}s），暂时无法抢修`
+        : `${state.paused ? '战斗暂停中；' : ''}${
+            poor ? `政治资金不足（需要 ${repairCost}，当前 ${Math.floor(state.resource)}）；` : ''
+          }F：消耗 ${repairCost} 政治资金抢修路障（+${Math.round(
+            (state.stage.barricade?.repairRatio ?? 0) * 100
+          )}% 耐久）；路障受击后 2.5 秒内无法抢修`;
     const window = state.counterWindow;
     if (!window) {
       counter.classList.add('hidden');
@@ -496,15 +546,65 @@ export class HudBridge {
     }
   }
 
-  toast(text: string): void {
+  toast(text: string, urgent = false): void {
+    const box = byId('toastBox');
+    if (!box || !text) return;
+    if (this.toastShowing && !urgent) {
+      if (box.textContent === text) return;
+      if (!this.toastQueue.includes(text)) {
+        this.toastQueue.push(text);
+        if (this.toastQueue.length > 3) this.toastQueue.shift();
+      }
+      return;
+    }
+    if (urgent) {
+      window.clearTimeout(this.toastTimer);
+      this.toastShowing = false;
+    }
+    this.showToastNow(text);
+  }
+
+  private showToastNow(text: string): void {
     const box = byId('toastBox');
     if (!box) return;
+    this.toastShowing = true;
     box.textContent = text;
     box.style.opacity = '1';
     window.clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => {
-      box.style.opacity = '0';
+      this.toastShowing = false;
+      const next = this.toastQueue.shift();
+      if (next) {
+        this.showToastNow(next);
+      } else {
+        box.style.opacity = '0';
+      }
     }, 2200);
+  }
+
+  /** v0.4.5：返回标题/重开时清理队列、warning 与气泡定时器 */
+  clearTransient(): void {
+    window.clearTimeout(this.toastTimer);
+    this.toastTimer = 0;
+    window.clearTimeout(this.warningTimer);
+    this.warningTimer = 0;
+    this.toastQueue = [];
+    this.toastShowing = false;
+    const box = byId('toastBox');
+    if (box) {
+      box.style.opacity = '0';
+      box.textContent = '';
+    }
+    byId('warningOverlay')?.classList.add('hidden');
+    for (const side of ['left', 'right'] as const) {
+      window.clearTimeout(this.bubbleTimers[side]);
+      this.bubbleTimers[side] = 0;
+      const bubble = byId(side === 'left' ? 'leftSpeechBubble' : 'rightSpeechBubble');
+      if (bubble) {
+        bubble.style.opacity = '0';
+        bubble.textContent = '';
+      }
+    }
   }
 
   speak(side: 'left' | 'right', text: string): void {
@@ -524,7 +624,10 @@ export class HudBridge {
     if (!overlay) return;
     if (label) label.textContent = text;
     overlay.classList.remove('hidden');
-    window.setTimeout(() => overlay.classList.add('hidden'), 2400);
+    window.clearTimeout(this.warningTimer);
+    this.warningTimer = window.setTimeout(() => {
+      overlay.classList.add('hidden');
+    }, 2400);
   }
 
   setMonitor(label: string, code: string): void {

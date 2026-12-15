@@ -1,6 +1,7 @@
 import { CURB_Y, WORLD_W } from '../art/constants';
 import { getPalette } from '../art/palettes';
 import type { FloatTextKind, GameState } from '../engine/types';
+import type { CutsceneSnapshot } from '../engine/cutscene';
 
 /** 画布内的动态文字统一抽取为只读文本帧，交由高清叠加层绘制 */
 
@@ -46,12 +47,48 @@ export interface StreetTextCommand {
   alpha: number;
 }
 
+export interface TitleCardTextCommand {
+  timestamp: string;
+  location: string;
+  subtitle: string;
+  typedTimestamp: string;
+  typedLocation: string;
+  typedSubtitle: string;
+  cursorOn: boolean;
+  alpha: number;
+}
+
+export interface PhoneDialogueTextCommand {
+  side: 'left' | 'right';
+  speaker: string;
+  tag: string;
+  visibleText: string;
+  promptVisible: boolean;
+  promptAlpha: number;
+  alpha: number;
+  speakerColor: string;
+  compact: boolean;
+  touchUi: boolean;
+}
+
+export interface CutsceneCaptionTextCommand {
+  speaker?: string;
+  visibleText: string;
+  alpha: number;
+}
+
 export interface TextFrame {
   floats: FloatTextCommand[];
   cutIn: CutInTextCommand | null;
   banner: BannerTextCommand | null;
   subtitle: SubtitleTextCommand | null;
   street: StreetTextCommand | null;
+  /** v0.4 过场章节卡通道 */
+  titleCard?: TitleCardTextCommand | null;
+  /** v0.4 双人电话对峙通道 */
+  phoneDialogue?: PhoneDialogueTextCommand | null;
+  /** v0.4 电影底部字幕通道 */
+  caption?: CutsceneCaptionTextCommand | null;
 }
 
 export function collectTextFrame(state: GameState | null): TextFrame | null {
@@ -115,5 +152,61 @@ export function collectTextFrame(state: GameState | null): TextFrame | null {
     };
   }
 
-  return { floats, cutIn, banner, subtitle, street };
+  return { floats, cutIn, banner, subtitle, street, titleCard: null, phoneDialogue: null, caption: null };
+}
+
+/** v0.4：把只读过场快照映射为高清文本层命令（保持低分画布只画像素、叠加层只画文字） */
+export function collectCutsceneTextFrame(
+  snapshot: CutsceneSnapshot | null,
+  compactPhone = false,
+  touchUi = false
+): TextFrame | null {
+  if (!snapshot) return null;
+  const textFade = Math.max(0, Math.min(1, 1 - snapshot.fadeAlpha));
+  const titleCard: TitleCardTextCommand | null = snapshot.titleCard
+    ? {
+        timestamp: snapshot.titleCard.timestamp,
+        location: snapshot.titleCard.location,
+        subtitle: snapshot.titleCard.subtitle,
+        typedTimestamp: snapshot.titleCard.typedTimestamp,
+        typedLocation: snapshot.titleCard.typedLocation,
+        typedSubtitle: snapshot.titleCard.typedSubtitle,
+        cursorOn: snapshot.titleCard.cursorOn,
+        alpha: snapshot.titleCard.alpha
+      }
+    : null;
+
+  const phoneDialogue: PhoneDialogueTextCommand | null = snapshot.phoneDuel
+    ? {
+        side: snapshot.phoneDuel.activeSide,
+        speaker: snapshot.phoneDuel.speaker,
+        tag: snapshot.phoneDuel.tag,
+        visibleText: snapshot.phoneDuel.visibleText,
+        promptVisible: snapshot.phoneDuel.promptVisible,
+        promptAlpha: Math.floor(snapshot.time * 2.5) % 2 === 0 ? 1 : 0.45,
+        alpha: textFade,
+        speakerColor: snapshot.phoneDuel.activeSide === 'left' ? '#a3c9b3' : '#d69287',
+        compact: compactPhone,
+        touchUi
+      }
+    : null;
+
+  const caption: CutsceneCaptionTextCommand | null = snapshot.caption
+    ? {
+        speaker: snapshot.caption.speaker,
+        visibleText: snapshot.caption.visibleText,
+        alpha: textFade
+      }
+    : null;
+
+  return {
+    floats: [],
+    cutIn: null,
+    banner: null,
+    subtitle: null,
+    street: null,
+    titleCard,
+    phoneDialogue,
+    caption
+  };
 }

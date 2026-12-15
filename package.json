@@ -1,6 +1,6 @@
 {
   "name": "seoul-1979-rts",
-  "version": "0.3.0",
+  "version": "0.4.5",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/build-tools.mjs && node --test tests/gameplay.test.cjs",
+    "test": "node scripts/build-tools.mjs && node --test tests/gameplay.test.cjs tests/cutscene.test.cjs tests/newspaper.test.cjs",
     "sim": "node scripts/build-tools.mjs && node .tools-dist/src/sim/balanceSim.js",
     "verify": "npm run typecheck && npm run build"
   },

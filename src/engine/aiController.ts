@@ -241,8 +241,11 @@ function updateEndlessWaves(state: GameState, dt: number, api: AiApi, def: Endle
     endless.pendingWave = planned.units;
     endless.pendingBoss = planned.bossId;
   }
-  const hpMult = 1 + wave * def.hpGrowthPerWave;
-  const dmgMult = 1 + wave * def.dmgGrowthPerWave;
+  const lateWaves = Math.max(0, wave - def.lateGrowthFromWave);
+  const hpMult =
+    1 + wave * def.hpGrowthPerWave + lateWaves * def.lateHpGrowthPerWave;
+  const dmgMult =
+    1 + wave * def.dmgGrowthPerWave + lateWaves * def.lateDmgGrowthPerWave;
   for (const unitId of endless.pendingWave) {
     api.spawnEnemy(unitId, { hpMult, dmgMult });
   }

@@ -98,6 +98,31 @@ export function surviveRemaining(state: GameState): number {
   return Math.max(0, (state.stage.surviveSeconds ?? 0) - state.holdReduction - state.stageTime);
 }
 
+/**
+ * 出兵车道循环映射（v0.4.5）：
+ * 自动时 ↑ 选上·掩体、↓ 选下·侧翼；其余沿「上 → 中 → 下 → 自动」向下循环，反向回退。
+ */
+export function nextDeployLane(current: DeployLane, direction: 1 | -1): DeployLane {
+  const downOrder: DeployLane[] = ['upper', 'center', 'lower', 'auto'];
+  if (current === 'auto') return direction === -1 ? 'upper' : 'lower';
+  const index = downOrder.indexOf(current);
+  return downOrder[(index + direction + downOrder.length) % downOrder.length];
+}
+
+/** v0.4.5：守城/无尽微引导文案（数据驱动分支：无尽不提示不存在的干扰车与前哨） */
+export function defenseTutorialText(stage: StageDef): string | null {
+  if (stage.endless) {
+    return '寒夜无尽提示：部队默认【路障固守】停在防线；按 Z 转冲锋反推，按 F 在路障脱战 2.5 秒后抢修。寒夜没有终点，撑过每一波！';
+  }
+  if (stage.counterAttack) {
+    return '守城提示：部队默认【路障固守】停在防线；按 Z 转冲锋反攻。反攻窗口击毁通讯干扰车 -15 秒，摧毁敌方前哨 -30 秒！';
+  }
+  if (stage.mode === 'defend') {
+    return '守城提示：部队默认【路障固守】停在防线；按 Z 转冲锋反攻，按 F 在路障脱战 2.5 秒后抢修。';
+  }
+  return null;
+}
+
 function actualLane(def: UnitDef, isTank: boolean, override: DeployLane): Exclude<LanePreference, 'any'> {
   if (isTank) return 'center';
   if (override !== 'auto') return override;
@@ -309,10 +334,11 @@ export class Battle {
       toast(state, `关卡变体生效：${names}`);
     }
     if (state.tutorial.defenseEnabled) {
-      toast(
-        state,
-        '守城提示：部队默认【路障固守】停在防线；按 Z 转冲锋反攻。反攻窗口击毁通讯干扰车 -15 秒，摧毁敌方前哨 -30 秒！'
-      );
+      const tutorial = defenseTutorialText(this.stage);
+      if (tutorial) toast(state, tutorial);
+    }
+    if (this.stage.tacticalTip) {
+      toast(state, `战前提示：${this.stage.tacticalTip}`);
     }
   }
 
@@ -390,9 +416,7 @@ export class Battle {
   }
 
   cycleDeployLane(direction: 1 | -1): DeployLane {
-    const order: DeployLane[] = ['auto', 'upper', 'center', 'lower'];
-    const index = order.indexOf(this.state.deployLane);
-    const next = order[(index + direction + order.length) % order.length];
+    const next = nextDeployLane(this.state.deployLane, direction);
     return this.setDeployLane(next);
   }
 
@@ -407,7 +431,10 @@ export class Battle {
 
   requestDeploy(unitId: string): DeployOutcome {
     const state = this.state;
-    if (!state.running || state.paused || state.phase !== 'battle') return 'rejected';
+    if (!state.running || state.paused || state.phase !== 'battle') {
+      if (state.running && state.paused) toast(state, '战斗已暂停，请先恢复战斗再派遣单位。');
+      return 'rejected';
+    }
     const def = this.roster.playerUnits[unitId];
     if (!def) return 'rejected';
 
@@ -556,7 +583,9 @@ export class Battle {
     const state = this.state;
     const config = this.stage.barricade;
     const barricade = state.barricade;
-    if (!config || !barricade || !state.running || state.phase !== 'battle' || state.paused) {
+    if (!config || !barricade) return 'unavailable';
+    if (!state.running || state.phase !== 'battle' || state.paused) {
+      toast(state, '战斗暂停中，无法抢修路障。');
       return 'unavailable';
     }
     if (barricade.repairCd > 0) {
@@ -694,7 +723,7 @@ export class Battle {
           state.tutorial.windowTipShown = true;
           toast(
             state,
-            '反攻提示：干扰车出现在右侧公路。切换冲锋或派下道突击兵击毁它；窗口期间敌军攻速 -15%、增援变慢。'
+            '反攻提示：干扰车出现在右侧公路。按 Z 转冲锋，或用 E/R 指挥技能集火干扰车；窗口期间敌军攻速 -15%、增援变慢。'
           );
         }
       } else {
@@ -785,7 +814,9 @@ export class Battle {
   /** 技能是否可施放（供 UI/瞄准模式提示） */
   canCastSkill(id: SkillId): { ok: boolean; reason?: string } {
     const state = this.state;
-    if (!state.running || state.paused || state.phase !== 'battle') return { ok: false };
+    if (!state.running || state.paused || state.phase !== 'battle') {
+      return { ok: false, reason: 'inactive' };
+    }
     if (state.skillCooldowns[id] > 0) return { ok: false, reason: 'cooldown' };
     const def = this.skills.find((skill) => skill.id === id);
     if (!def) return { ok: false, reason: 'missing' };
@@ -927,7 +958,7 @@ export class Battle {
     return true;
   }
 
-  answerTelegram(choice: 'A' | 'B'): boolean {
+  answerTelegram(choice: 'A' | 'B', options?: { silentToast?: boolean }): boolean {
     const state = this.state;
     const telegram = state.telegram;
     if (!telegram) return false;
@@ -939,7 +970,9 @@ export class Battle {
       return false;
     }
     state.resource -= cost;
-    for (const effect of choiceDef.effects) this.applyTelegramEffect(effect);
+    for (const effect of choiceDef.effects) {
+      this.applyTelegramEffect(effect, options?.silentToast === true);
+    }
     state.telegramUsed.add(telegram.def.id);
     state.telegram = null;
     state.telegramTutorialActive = false;
@@ -1017,8 +1050,9 @@ export class Battle {
     this.updateEnemyEmergency();
 
     // 急电倒计时（最后 3 秒滴答；媒体 T2 可自动代选）
+    // v0.4：按真实时间扣减，不受 2x 倍速加速（暂停仍由上方守卫控制）
     if (state.telegram) {
-      state.telegram.timer -= step;
+      state.telegram.timer -= realDt;
       const second = Math.ceil(state.telegram.timer);
       if (second !== state.telegram.lastTickSecond) {
         state.telegram.lastTickSecond = second;
@@ -1032,10 +1066,16 @@ export class Battle {
             choice.effects.reduce((sum, effect) => sum + (effect.morale ?? 0), 0);
           const ordered = [...def.choices].sort((a, b) => score(b) - score(a));
           for (const choice of ordered) {
-            if (state.resource >= (choice.cost ?? 0) && this.answerTelegram(choice.key)) {
+            const effectText = choice.effects.find((effect) => effect.toast)?.toast;
+            if (
+              state.resource >= (choice.cost ?? 0) &&
+              this.answerTelegram(choice.key, { silentToast: true })
+            ) {
               toast(
                 state,
-                `急电逾期：参谋部按军心优先自动代选 [${choice.key}] ${choice.label}。`
+                `急电逾期：参谋部按军心优先自动代选 [${choice.key}] ${choice.label}${
+                  effectText ? ` —— ${effectText}` : ''
+                }`
               );
               pushSfx(state, 'radio');
               autoResolved = true;
@@ -1248,7 +1288,7 @@ export class Battle {
     pushSfx(state, 'telegram');
   }
 
-  private applyTelegramEffect(effect: TelegramEffect): void {
+  private applyTelegramEffect(effect: TelegramEffect, silentToast = false): void {
     const state = this.state;
     if (effect.resource !== undefined) {
       state.resource = Math.min(state.maxResource, state.resource + effect.resource);
@@ -1329,7 +1369,7 @@ export class Battle {
         gain >= 0 ? 'heal' : 'emphasis'
       );
     }
-    if (effect.toast) toast(state, effect.toast);
+    if (effect.toast && !silentToast) toast(state, effect.toast);
     if (bossPendingNote) {
       toast(state, '当前场上没有敌方 Boss：下一名 Boss 登场时将直接狂怒！');
     }

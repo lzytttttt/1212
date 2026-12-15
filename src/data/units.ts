@@ -476,7 +476,7 @@ export const ATTACKER_UNITS: Record<string, UnitDef> = {
     team: 'enemy',
     lane: 'center',
     role: 'command',
-    stats: { hp: 560, dmg: 14, range: 78, speed: 5, fireRate: 1.3, splash: 0, armorClass: 'heavy' },
+    stats: { hp: 560, dmg: 14, range: 78, speed: 7, fireRate: 1.3, splash: 0, armorClass: 'heavy' },
     counters: { infantry: 1.1, shield: 1.1 },
     isJammer: true,
     spriteKey: 'jammer_van',

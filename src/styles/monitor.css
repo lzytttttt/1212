@@ -18,7 +18,9 @@ button {
 button:hover:enabled { border-color: var(--amber); filter: brightness(1.08); }
 button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 button:active:enabled { transform: translateY(1px); }
-button:disabled { opacity: 0.55; cursor: default; }
+button:disabled, button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
+button[aria-disabled="true"]:hover { border-color: #4d5b5c; filter: none; }
+button[aria-disabled="true"]:active { transform: none; }
 button.accent, .start {
   background: var(--orange);
   border-color: var(--orange);
@@ -300,6 +302,7 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 }
 .defense-strip button:disabled { opacity: .45; }
 .defense-strip #barricadeText { font: 700 10px var(--mono); }
+.defense-strip button.poor { color: var(--rose); border-color: var(--rose); }
 .defense-strip .counter-active { color: var(--mint); font-weight: 800; }
 .defense-strip .counter-wait { color: var(--ghost); }
 
@@ -453,3 +456,64 @@ dialog::backdrop { background: #101820b5; }
   position: fixed; inset: 0; z-index: 90; pointer-events: none;
   background: repeating-linear-gradient(0deg, transparent 0 2px, #0d162323 2px 3px);
 }
+
+/* v0.4 cutscene: skip button / cutscene mode / film replay */
+.cutscene-mode {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin-top: 10px; font-size: 11px; color: var(--ghost);
+}
+.cutscene-mode > span { color: var(--amber); letter-spacing: .08em; }
+.cutscene-mode button {
+  padding: 3px 9px; font-size: 11px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ghost); border-radius: 2px;
+}
+.cutscene-mode button[aria-pressed="true"] {
+  border-color: var(--amber); color: var(--amber); background: var(--amber-ink);
+}
+.cutscene-skip {
+  position: absolute; right: 8px; top: 18px; z-index: 12;
+  padding: 3px 8px; font: 700 10px var(--mono); letter-spacing: .04em;
+  color: var(--ivory); background: var(--panel); border: 1px solid var(--line-soft);
+  border-radius: 2px; opacity: .82; cursor: pointer;
+}
+.cutscene-skip:hover, .cutscene-skip:focus-visible {
+  opacity: 1; border-color: var(--amber); color: var(--amber); outline: none;
+}
+body.in-cutscene .hud,
+body.in-cutscene footer,
+body.in-cutscene .live-head,
+body.in-cutscene .ticker { display: none; }
+body.in-cutscene .screen .in-game,
+body.in-cutscene #hudLeftCmd,
+body.in-cutscene #hudRightCmd,
+body.in-cutscene #telegramBar,
+body.in-cutscene #telegramVignette,
+body.in-cutscene #aimHint,
+body.in-cutscene #toastBox,
+body.in-cutscene #warningOverlay,
+body.in-cutscene #dialogueModal,
+body.in-cutscene .cam-mark,
+body.in-cutscene #titleModal { display: none !important; }
+body.in-cutscene .shell { padding-bottom: 12px; }
+
+.film-replay {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 6px; margin-top: 6px;
+}
+.film-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+  padding: 7px 10px; text-align: left; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ivory); border-radius: 2px;
+}
+.film-card small { color: var(--amber); font: 9px var(--mono); letter-spacing: .08em; }
+.film-card b { font-size: 12px; font-weight: 700; }
+.film-card:disabled { opacity: .42; cursor: not-allowed; }
+.film-card:not(:disabled):hover, .film-card:not(:disabled):focus-visible {
+  border-color: var(--amber); background: var(--amber-ink); outline: none;
+}
+.film-replay-locked {
+  grid-column: 1 / -1; margin: 0; font-size: 11px; color: var(--amber);
+}
+.pause-sheet { width: min(100%, 430px); }
+.pause-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.pause-actions button { flex: 1 1 120px; }

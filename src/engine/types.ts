@@ -34,7 +34,11 @@ export type SfxName =
   | 'block'
   | 'repair'
   | 'victory'
-  | 'defeat';
+  | 'defeat'
+  | 'phoneHangup'
+  | 'typewriter'
+  | 'shutter'
+  | 'siren';
 
 export type FloatTextKind = 'normal' | 'emphasis' | 'crit' | 'mitigated' | 'heal';
 

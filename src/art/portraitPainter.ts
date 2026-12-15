@@ -182,6 +182,111 @@ export function getFacePlate(who: PortraitId, tick = 0): HTMLCanvasElement {
   return facePlates.get(key)!;
 }
 
+/* ------------------------------------------------------------------ */
+/* v0.4 立绘微动画：眨眼 + 说话口型（不重画 9 张基础头像，仅覆盖锚点像素） */
+/* ------------------------------------------------------------------ */
+
+export type PixelRect = readonly [x: number, y: number, w: number, h: number];
+
+export interface FaceAnchors {
+  eyeL: PixelRect;
+  eyeR: PixelRect;
+  mouth: PixelRect;
+  eyeCover: string;
+  eyeLid: string;
+  mouthInk: string;
+  mouthTongue: string;
+}
+
+const ANCHORS: Record<PortraitId, FaceAnchors> = {
+  chun: { eyeL: [21, 23, 5, 2], eyeR: [33, 22, 5, 2], mouth: [27, 32, 6, 3], eyeCover: '#dfa987', eyeLid: '#7c564d', mouthInk: '#6b4642', mouthTongue: '#cf8a76' },
+  roh: { eyeL: [21, 23, 5, 2], eyeR: [33, 22, 5, 2], mouth: [27, 32, 6, 3], eyeCover: '#dfa987', eyeLid: '#7c564d', mouthInk: '#6b4642', mouthTongue: '#cf8a76' },
+  heo: { eyeL: [19, 23, 7, 3], eyeR: [32, 22, 6, 3], mouth: [27, 32, 6, 3], eyeCover: '#354958', eyeLid: '#26323c', mouthInk: '#634843', mouthTongue: '#c98674' },
+  jeong: { eyeL: [19, 23, 7, 3], eyeR: [32, 22, 6, 3], mouth: [27, 32, 6, 3], eyeCover: '#969e97', eyeLid: '#4d5b62', mouthInk: '#6a4c48', mouthTongue: '#c98a78' },
+  kim_jg: { eyeL: [21, 23, 5, 2], eyeR: [33, 22, 5, 2], mouth: [27, 32, 6, 3], eyeCover: '#dfa987', eyeLid: '#7c564d', mouthInk: '#6b4642', mouthTongue: '#cf8a76' },
+  jbj: { eyeL: [21, 23, 5, 2], eyeR: [33, 22, 5, 2], mouth: [27, 32, 6, 3], eyeCover: '#dfa987', eyeLid: '#7c564d', mouthInk: '#6b4642', mouthTongue: '#cf8a76' },
+  kim_or: { eyeL: [21, 23, 5, 2], eyeR: [33, 22, 5, 2], mouth: [27, 32, 6, 3], eyeCover: '#dfa987', eyeLid: '#7c564d', mouthInk: '#6b4642', mouthTongue: '#cf8a76' },
+  jang: { eyeL: [21, 23, 5, 2], eyeR: [33, 22, 5, 2], mouth: [27, 32, 6, 3], eyeCover: '#dfa987', eyeLid: '#7c564d', mouthInk: '#52363a', mouthTongue: '#d18b74' },
+  jang_rage: { eyeL: [21, 23, 5, 2], eyeR: [33, 22, 5, 2], mouth: [27, 32, 6, 3], eyeCover: '#db9275', eyeLid: '#7c564d', mouthInk: '#4c3034', mouthTongue: '#dc927a' }
+};
+
+export function getFaceAnchors(who: PortraitId): FaceAnchors {
+  return ANCHORS[who] ?? ANCHORS.chun;
+}
+
+function hashName(name: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i++) {
+    h ^= name.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** 每个角色 3.2 ~ 4.8 秒随机相位眨眼一次，持续 0.12 秒 */
+export function isBlinking(who: PortraitId, timeSec: number): boolean {
+  const h = hashName(who);
+  const period = 3.2 + ((h % 1000) / 1000) * 1.6;
+  const phase = (((h >>> 10) % 1000) / 1000) * period;
+  const t = (((timeSec + phase) % period) + period) % period;
+  return t >= period - 0.12;
+}
+
+export interface AnimatedFaceOptions {
+  size?: number;
+  tick?: number;
+  time?: number;
+  talking?: boolean;
+  dim?: boolean;
+}
+
+/**
+ * 绘制带眨眼 / 说话口型 / 非发言方压暗的像素头像。
+ * 在 56×56 缓存基础帧上以 pixelPen 覆盖锚点像素，天然支持 56 / 40 等整数尺寸。
+ */
+export function drawAnimatedFace(
+  ctx: CanvasRenderingContext2D,
+  who: PortraitId,
+  x: number,
+  y: number,
+  options: AnimatedFaceOptions = {}
+): void {
+  const size = Math.max(16, Math.round(options.size ?? 56));
+  const tick = options.tick ?? 0;
+  const time = options.time ?? tick / 60;
+  const px = Math.round(x);
+  const py = Math.round(y);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  if (options.dim) ctx.globalAlpha = 0.55;
+  ctx.drawImage(getFacePlate(who, tick), px, py, size, size);
+  const anchors = getFaceAnchors(who);
+  const scale = size / 56;
+  const { rect: R } = pixelPen(ctx);
+  const map = (r: PixelRect): [number, number, number, number] => [
+    px + Math.round(r[0] * scale),
+    py + Math.round(r[1] * scale),
+    Math.max(1, Math.round(r[2] * scale)),
+    Math.max(1, Math.round(r[3] * scale))
+  ];
+
+  if (isBlinking(who, time)) {
+    for (const eye of [anchors.eyeL, anchors.eyeR]) {
+      const [ex, ey, ew, eh] = map(eye);
+      R(ex, ey, ew, eh, anchors.eyeCover);
+      const lidY = eh >= 3 ? ey + Math.floor(eh / 2) : ey;
+      R(ex, lidY, ew, 1, anchors.eyeLid);
+    }
+  }
+
+  if (options.talking && Math.floor(time * 10) % 2 === 0) {
+    const [mx, my, mw, mh] = map(anchors.mouth);
+    R(mx, my, mw, Math.max(2, mh), anchors.mouthInk);
+    R(mx + 1, my + Math.max(1, mh - 2), Math.max(1, mw - 2), 1, anchors.mouthTongue);
+  }
+  ctx.restore();
+}
+
 /** 绘制 56×56 像素头像板（含 3px 扫描线与左上角 f.rim 边条） */
 export function drawPixelPortrait(canvas: HTMLCanvasElement, who: PortraitId, tick = 0): void {
   const glint = who === 'chun' && Math.floor(tick / 18) % 3 === 0 ? 1 : 0;

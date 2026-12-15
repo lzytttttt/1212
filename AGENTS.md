@@ -1,7 +1,7 @@
 # AGENTS.md — 1979：汉城冬夜 (Seoul 1979 RTS) 开发铁律
 
 你正在协助开发复古电视监视器风格的像素线性 RTS 游戏 `seoul-1979-rts`。
-在编写或修改任何代码前，**必须**先阅读 `docs/02_ART_CONSISTENCY_BIBLE.md` 与 `docs/01_ARCHITECTURE_AND_VITE_SETUP.md`，并严格遵守以下硬性约束。
+在编写或修改任何代码前，**必须**先阅读 `docs/v0.1/02_ART_CONSISTENCY_BIBLE.md` 与 `docs/v0.1/01_ARCHITECTURE_AND_VITE_SETUP.md`，并严格遵守以下硬性约束。
 
 ## 1. 美术一致性红线（不可妥协）
 1. **锁定画布分辨率**：逻辑画布恒为 `540 × 230`，每帧确保 `ctx.imageSmoothingEnabled = false`，CSS 保持 `image-rendering: pixelated`。

@@ -9,12 +9,14 @@ import type { TextFrame } from './textFrame';
  */
 
 const FONT_STACK = '"Noto Sans SC", "Microsoft YaHei", "Malgun Gothic", sans-serif';
+const MONO_STACK = 'ui-monospace, Consolas, "Liberation Mono", monospace';
 const INK = '#26323c';
 
 interface TextStyle {
   size: number;
   weight: string;
   outline: boolean;
+  mono?: boolean;
 }
 
 const FLOAT_STYLE: Record<FloatTextKind, TextStyle> = {
@@ -128,6 +130,115 @@ export class TextOverlay {
         { align: 'center', alpha: frame.street.alpha }
       );
     }
+
+    if (frame.titleCard) {
+      this.drawTitleCard(frame.titleCard);
+    }
+
+    if (frame.phoneDialogue) {
+      this.drawPhoneDialogue(frame.phoneDialogue);
+    }
+
+    if (frame.caption) {
+      const cap = frame.caption;
+      const text = cap.speaker ? `${cap.speaker} · ${cap.visibleText}` : cap.visibleText;
+      this.drawText(text, WORLD_W / 2, 207, '#f2eddc', { size: 11, weight: '700', outline: false }, {
+        align: 'center',
+        alpha: cap.alpha
+      });
+    }
+  }
+
+  private drawTitleCard(card: NonNullable<TextFrame['titleCard']>): void {
+    const alpha = card.alpha;
+    const hasLoc = card.typedLocation.length > 0;
+    const hasSub = card.typedSubtitle.length > 0;
+    const ts = card.typedTimestamp + (!hasLoc && card.cursorOn ? '█' : '');
+    const loc = card.typedLocation + (hasLoc && !hasSub && card.cursorOn ? '█' : '');
+    const sub = card.typedSubtitle + (hasSub && card.cursorOn ? '█' : '');
+    this.drawText(ts, WORLD_W / 2, 104, '#f0c989', { size: 16, weight: '800', outline: false, mono: true }, {
+      align: 'center',
+      alpha
+    });
+    if (loc) {
+      this.drawText(loc, WORLD_W / 2, 132, '#f8f4e6', { size: 15, weight: '800', outline: false }, {
+        align: 'center',
+        alpha
+      });
+    }
+    if (sub) {
+      this.drawText(sub, WORLD_W / 2, 151, '#a9b8b5', { size: 10, weight: '600', outline: false }, {
+        align: 'center',
+        alpha
+      });
+    }
+  }
+
+  private drawPhoneDialogue(phone: NonNullable<TextFrame['phoneDialogue']>): void {
+    const textX = phone.compact ? 74 : 104;
+    const maxW = phone.compact ? 392 : 332;
+    const alpha = phone.alpha;
+    this.drawText(
+      phone.speaker,
+      textX,
+      96,
+      phone.speakerColor,
+      { size: 12, weight: '800', outline: false },
+      { align: 'left', alpha }
+    );
+    this.drawText(
+      phone.tag,
+      textX,
+      109,
+      '#f0c989',
+      { size: 8.5, weight: '700', outline: false },
+      { align: 'left', alpha }
+    );
+    if (phone.visibleText) {
+      const bodyStyle: TextStyle = { size: 11, weight: '700', outline: false };
+      const lines = this.wrapText(phone.visibleText, maxW, bodyStyle);
+      lines.slice(0, 4).forEach((line, index) => {
+        this.drawText(line, textX, 127 + index * 15, '#f2eddc', bodyStyle, {
+          align: 'left',
+          alpha
+        });
+      });
+    }
+    if (phone.promptVisible) {
+      this.drawText(
+        phone.touchUi ? '[点击继续]' : '[SPACE / 点击继续]',
+        textX + maxW,
+        185,
+        '#f0c989',
+        { size: 8, weight: '700', outline: false },
+        { align: 'right', alpha: alpha * phone.promptAlpha }
+      );
+    }
+  }
+
+  private wrapText(text: string, maxWidthWorld: number, style: TextStyle): string[] {
+    const ctx = this.ctx;
+    const fontPx = Math.max(8, Math.round(style.size * this.scaleX));
+    ctx.font = `${style.weight} ${fontPx}px ${style.mono ? MONO_STACK : FONT_STACK}`;
+    const maxWidthPx = maxWidthWorld * this.scaleX;
+    const lines: string[] = [];
+    let line = '';
+    for (const ch of text) {
+      if (ch === '\n') {
+        lines.push(line);
+        line = '';
+        continue;
+      }
+      const test = line + ch;
+      if (line && ctx.measureText(test).width > maxWidthPx) {
+        lines.push(line);
+        line = ch;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
   }
 
   private drawText(
@@ -136,18 +247,23 @@ export class TextOverlay {
     y: number,
     color: string,
     style: TextStyle,
-    options: { align: 'left' | 'center'; alpha: number }
+    options: { align: 'left' | 'center' | 'right'; alpha: number }
   ): void {
     if (!text) return;
     const ctx = this.ctx;
     const fontPx = Math.max(8, Math.round(style.size * this.scaleX));
     const weight = style.weight;
-    ctx.font = `${weight} ${fontPx}px ${FONT_STACK}`;
+    ctx.font = `${weight} ${fontPx}px ${style.mono ? MONO_STACK : FONT_STACK}`;
     ctx.globalAlpha = Math.max(0, Math.min(1, options.alpha));
 
     const measured = ctx.measureText(text).width;
     const px = Math.round(x * this.scaleX);
-    const drawX = options.align === 'center' ? Math.round(px - measured / 2) : px;
+    const drawX =
+      options.align === 'center'
+        ? Math.round(px - measured / 2)
+        : options.align === 'right'
+          ? Math.round(px - measured)
+          : px;
     const drawY = Math.round(y * this.scaleY);
     const shadow = Math.max(1, Math.round(this.scaleX * 0.8));
 

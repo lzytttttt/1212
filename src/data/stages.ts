@@ -51,6 +51,7 @@ export const COUP_STAGES: readonly StageDef[] = [
         text: '（穿着睡衣披上军大衣）外面枪声怎么回事？保安司的人疯了吗？警卫队立刻依托路障还击！'
       }
     ],
+    tacticalTip: '搜查官低费且能减速突击兵，先用30警备团步兵顶住上道掩体，再配合炮兵推进。',
     scriptedEvents: [
       {
         id: 'jeong-boss',
@@ -126,6 +127,7 @@ export const COUP_STAGES: readonly StageDef[] = [
         text: '卢部长已经不知所踪，但我陆本宪兵监还在！全体白盔宪兵，死守国防部公路！'
       }
     ],
+    tacticalTip: '抢占中路陆本野战通信车可提高资金与冷却速度；敌方装甲车与迫击炮会陆续登场。',
     scriptedEvents: [
       {
         id: 'minister-run',
@@ -230,6 +232,7 @@ export const COUP_STAGES: readonly StageDef[] = [
         text: '老全，特战司令部抵抗很顽强，我已经把白马部队的迫击炮架好了，随时听候调遣！'
       }
     ],
+    tacticalTip: '特战司守军善用下道突击切后排，白马炮兵可无视掩体；先稳住军心再总攻。',
     scriptedEvents: [
       {
         id: 'swc-duo-boss',
@@ -349,6 +352,7 @@ export const COUP_STAGES: readonly StageDef[] = [
         text: '（额头闪耀着自信的光芒）喂？张司令官吗？何必这么大火气呢……全军听令，全员压上！今夜之后，第五共和国的时代就此开启！忠！诚！'
       }
     ],
+    tacticalTip: '张泰玩会驾驶粉碎叛军号撞开路障冲上公路；保留 R 技能与空输增援应对 Boss 阶段。',
     scriptedEvents: [
       {
         id: 'jang-charge',
@@ -493,6 +497,7 @@ export const COUP_STAGES: readonly StageDef[] = [
         text: '桥头堡在我在！装甲指挥车，给我顶住桥心！'
       }
     ],
+    tacticalTip: '桥面窄：别让步兵在桥头挤成一团，用坦克与炮兵配合推进，注意敌方迫击炮与装甲车。',
     scriptedEvents: [
       {
         id: 'bridge-boss',
@@ -594,6 +599,7 @@ export const COUP_STAGES: readonly StageDef[] = [
         text: '（额头反光照亮整条公路）张司令官，天快亮了。全军听令，拿下中央厅，让历史翻到下一页！忠！诚！'
       }
     ],
+    tacticalTip: '中央厅最终 Boss 会在低血量红温齐射；留好 W 回血与 E/R 技能，别让前排同时倒下。',
     scriptedEvents: [
       {
         id: 'final-boss',
@@ -713,7 +719,7 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
     surviveSeconds: 120,
     playerBaseName: '汉南洞官邸防线',
     playerBaseHp: 1800,
-    enemyBase: { name: '保安司前进指挥所', hp: 2600 },
+    enemyBase: { name: '保安司前进指挥所', hp: 340 },
     bossPortrait: 'heo',
     bossLabel: '许三守',
     bossQuotes: ['保安司行动队，给我冲进去！', '顽抗者一律按叛乱论处！', '这点雪挡不住保安司的脚步！'],
@@ -741,7 +747,7 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
       windowSeconds: 12,
       holdCutSeconds: 15,
       jammerUnitId: 'jammer_van',
-      jammerX: 350,
+      jammerX: 310,
       jammerHp: 520
     },
     introDialogue: [
@@ -764,6 +770,7 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
         text: '喂？张司令官吗？今晚风大雪大，不如放下武器，大家一起喝杯热茶……'
       }
     ],
+    tacticalTip: '守城默认路障固守：按 Z 转冲锋或用 E/R 技能击毁反攻窗口的干扰车（-15s）；把 R 炮火覆盖瞄向地图右侧前哨可拆前哨（-30s）。',
     scriptedEvents: [
       {
         id: 'first-airdrop',
@@ -816,7 +823,7 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
     surviveSeconds: 135,
     playerBaseName: '陆军本部通信枢纽',
     playerBaseHp: 1850,
-    enemyBase: { name: '空输旅集结点', hp: 3200 },
+    enemyBase: { name: '空输旅集结点', hp: 350 },
     bossPortrait: 'roh',
     bossLabel: '卢泰愚',
     bossQuotes: ['白马部队已越过汉江！', '老全，我来了！', '把通信车给我夺下来！'],
@@ -844,7 +851,7 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
       windowSeconds: 12,
       holdCutSeconds: 15,
       jammerUnitId: 'jammer_van',
-      jammerX: 350,
+      jammerX: 310,
       jammerHp: 580
     },
     introDialogue: [
@@ -948,7 +955,7 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
     surviveSeconds: 150,
     playerBaseName: '特战司令部主楼',
     playerBaseHp: 1900,
-    enemyBase: { name: '空输旅包围阵地', hp: 3800 },
+    enemyBase: { name: '空输旅包围阵地', hp: 360 },
     bossPortrait: 'heo',
     bossLabel: '许三守',
     bossQuotes: ['包围圈已经合拢！', '司令官，投降吧！', '把特战司的旗子给我拔了！'],
@@ -977,7 +984,7 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
       windowSeconds: 12,
       holdCutSeconds: 15,
       jammerUnitId: 'jammer_van',
-      jammerX: 350,
+      jammerX: 310,
       jammerHp: 640
     },
     introDialogue: [
@@ -1071,7 +1078,7 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
     surviveSeconds: 165,
     playerBaseName: '光化门最后防线',
     playerBaseHp: 2000,
-    enemyBase: { name: '保安司总攻阵地', hp: 4400 },
+    enemyBase: { name: '保安司总攻阵地', hp: 540 },
     bossPortrait: 'chun',
     bossLabel: '全斗焕',
     bossQuotes: [
@@ -1104,7 +1111,7 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
       windowSeconds: 12,
       holdCutSeconds: 15,
       jammerUnitId: 'jammer_van',
-      jammerX: 350,
+      jammerX: 310,
       jammerHp: 720
     },
     introDialogue: [

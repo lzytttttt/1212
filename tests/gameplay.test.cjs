@@ -7,6 +7,8 @@ const {
   Battle,
   currentIncome,
   isBarricadeUnderFire,
+  nextDeployLane,
+  defenseTutorialText,
   surviveRemaining
 } = require('../.tools-dist/src/engine/world.js');
 const { COUP_ROSTER, DEFENSE_ROSTER } = require('../.tools-dist/src/data/units.js');
@@ -314,6 +316,18 @@ test('8. 政策首轮三流派全开放，TIER 2 规则效果生效', () => {
   assert.equal(mediaBattle.state.telegram, null);
   assert.equal(mediaBattle.state.telegramUsed.has('minister_missing'), true);
   assert.ok(mediaBattle.state.morale > 60, 'auto-resolve should pick positive morale choice A');
+  const autoToast = mediaBattle.state.notices.find(
+    (n) => n.kind === 'toast' && n.text.includes('急电逾期')
+  );
+  assert.ok(autoToast, 'auto-resolve should emit merged toast');
+  assert.match(autoToast.text, /代选 \[A\]/);
+  assert.match(autoToast.text, /——/);
+  assert.match(autoToast.text, /全城通缉广播/);
+  assert.equal(
+    mediaBattle.state.notices.some((n) => n.kind === 'toast' && n.text === '全城通缉广播！敌军攻速 -20%，持续 10 秒'),
+    false,
+    'auto-resolve should not emit duplicate separate effect toast'
+  );
 });
 
 test('9. 免费部署遵守 16 人上限；急电增援加速限时；Boss 狂怒提示明确', () => {
@@ -578,4 +592,131 @@ test('12. 数据完整性、每日挑战、变体、存档兼容与无尽模式'
   assert.ok(es.endless.appliedMutators.includes('blizzard'));
   assert.ok(es.activeModifiers.includes('blizzard'));
   assert.equal(sawBoss, true, 'boss wave should spawn a boss');
+});
+
+test('13. v0.4：2x 倍速下急电倒计时按真实时间扣除，不提前超时', () => {
+  const battle = makeBattle(isolatedStage(COUP_STAGES[0]), COUP_ROSTER);
+  battle.state.telegram = {
+    def: TELEGRAM_EVENTS.minister_missing,
+    timer: 10,
+    lastTickSecond: 10
+  };
+  battle.state.speedMult = 2;
+  for (let i = 0; i < 5; i++) step(battle, 1);
+  assert.ok(battle.state.telegram, 'telegram should still be pending after 5 real seconds');
+  assert.ok(
+    Math.abs(battle.state.telegram.timer - 5) < 0.05,
+    `telegram timer should be ~5.0s, got ${battle.state.telegram.timer}`
+  );
+  // 同一步进下战场时间仍受 2x 加速
+  assert.ok(battle.state.stageTime > 9.5, `stageTime should run at 2x, got ${battle.state.stageTime}`);
+});
+
+test('14. v0.4.5：车道方向映射、暂停技能原因、无尽/守城引导分离与存档标记', () => {
+  assert.equal(nextDeployLane('auto', -1), 'upper');
+  assert.equal(nextDeployLane('auto', 1), 'lower');
+  assert.equal(nextDeployLane('upper', 1), 'center');
+  assert.equal(nextDeployLane('center', 1), 'lower');
+  assert.equal(nextDeployLane('lower', 1), 'auto');
+  assert.equal(nextDeployLane('upper', -1), 'auto');
+  assert.equal(nextDeployLane('center', -1), 'upper');
+  assert.equal(nextDeployLane('lower', -1), 'center');
+
+  const battle = makeBattle(isolatedStage(COUP_STAGES[0]), COUP_ROSTER);
+  assert.equal(battle.canCastSkill('e').ok, true);
+  battle.togglePause();
+  assert.deepEqual(battle.canCastSkill('e'), { ok: false, reason: 'inactive' });
+  assert.equal(battle.castSkill('e', 300), false, 'paused cast must fail without mutating state');
+  assert.equal(battle.state.commandPoints, 2);
+  battle.togglePause();
+  assert.equal(battle.canCastSkill('e').ok, true);
+
+  const endlessTutorial = defenseTutorialText(ENDLESS_STAGE);
+  assert.ok(endlessTutorial);
+  assert.match(endlessTutorial, /路障固守/);
+  assert.match(endlessTutorial, /抢修/);
+  assert.doesNotMatch(endlessTutorial, /干扰车|前哨/);
+  const defenseTutorial = defenseTutorialText(DEFENSE_STAGES[0]);
+  assert.ok(defenseTutorial);
+  assert.match(defenseTutorial, /干扰车/);
+  assert.match(defenseTutorial, /前哨/);
+  assert.equal(
+    defenseTutorialText({ ...ENDLESS_STAGE, mode: 'assault', endless: undefined, counterAttack: undefined }),
+    null
+  );
+
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => store.set(key, String(value))
+  };
+  try {
+    let save = saveSystem.loadSave();
+    assert.equal(save.defenseTutorialSeen, false);
+    assert.equal(save.endlessTutorialSeen, false);
+
+    // recordEndlessResult 不再污染守城微引导标记
+    const endlessRes = saveSystem.recordEndlessResult(save, { wave: 12, timeSec: 300, kills: 60 });
+    assert.equal(endlessRes.save.defenseTutorialSeen, false);
+    assert.equal(endlessRes.save.endlessTutorialSeen, true);
+    assert.equal(endlessRes.save.endlessBest.wave, 12);
+
+    // 关卡进度落盘合并图鉴并去重
+    save = saveSystem.recordStageProgress(endlessRes.save, 'coup-01', ['chun', 'jeong']);
+    assert.deepEqual([...save.codex].sort(), ['chun', 'jeong']);
+    const same = saveSystem.recordStageProgress(save, 'coup-01', ['chun', 'jeong']);
+    assert.equal(same, save, 'same progress should return unchanged save reference');
+    save = saveSystem.recordStageProgress(save, 'coup-02', ['jeong', 'heo']);
+    assert.deepEqual([...save.codex].sort(), ['chun', 'heo', 'jeong']);
+    const reloaded = saveSystem.loadSave();
+    assert.deepEqual([...reloaded.codex].sort(), ['chun', 'heo', 'jeong']);
+    assert.ok(reloaded.clearedStages.includes('coup-01'));
+    assert.ok(reloaded.clearedStages.includes('coup-02'));
+  } finally {
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+    else delete globalThis.localStorage;
+  }
+});
+
+test('15. v0.4.5：守城干扰车前移+提速后，合理冲锋与 E/R 集火可在窗口内击毁', () => {
+  const stage = {
+    ...DEFENSE_STAGES[0],
+    waves: [],
+    scriptedEvents: [],
+    telegramPool: []
+  };
+  const battle = makeBattle(stage, DEFENSE_ROSTER, 'defense');
+  // 真实推进到 40 秒窗口：初始守军会先走到路障固守线
+  step(battle, 39.8);
+  step(battle, 0.3);
+  const win = battle.state.counterWindow;
+  assert.ok(win && win.active);
+  const jammer = battle.state.units.find((u) => u.uid === win.jammerUid);
+  assert.ok(jammer);
+  assert.equal(jammer.isJammer, true);
+  assert.ok(jammer.x <= 311, `jammer should spawn closer to hold line, x=${jammer.x}`);
+  assert.equal(jammer.speed, 7);
+
+  battle.state.commandPoints = 5;
+  battle.setStance('charge');
+  assert.equal(battle.castSkill('e', jammer.x), true);
+  assert.equal(battle.castSkill('r', jammer.x), true);
+  step(battle, 10);
+  assert.equal(battle.state.stats.counterAttacks, 1, 'jammer should be destroyed in the window');
+  assert.equal(battle.state.holdReduction, 15);
+  assert.equal(win.active, false);
+  assert.equal(battle.state.units.some((u) => u.isJammer), false);
+});
+
+test('16. v0.4.5：政策卡池耗尽后的寒夜补给数值与模拟共用单一事实源', () => {
+  const { ENDLESS_SUPPLY } = require('../.tools-dist/src/data/endless.js');
+  assert.ok(ENDLESS_SUPPLY.healRatio <= 0.04);
+  assert.ok(ENDLESS_SUPPLY.resource <= 35);
+  assert.ok(ENDLESS_SUPPLY.commandPoints <= 1);
+  const endlessDef = ENDLESS_STAGE.endless;
+  assert.ok(endlessDef);
+  assert.ok(endlessDef.minInterval >= 6, `endless minInterval=${endlessDef.minInterval}`);
+  assert.ok(endlessDef.lateGrowthFromWave > 0);
+  assert.ok(endlessDef.lateHpGrowthPerWave > 0);
 });

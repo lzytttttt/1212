@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#182326">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='16' height='16' fill='%231c282c'/%3E%3Crect x='2' y='4' width='12' height='8' fill='%23f0c989'/%3E%3Crect x='5' y='6' width='6' height='4' fill='%23384a4d'/%3E%3C/svg%3E">
-  <title>1979：汉城冬夜 · v0.3</title>
+  <title>1979：汉城冬夜 · v0.4.5 冬夜胶片</title>
 </head>
 <body class="at-title">
   <div id="crtOverlay" class="crt-overlay hidden"></div>
@@ -17,6 +17,7 @@
       </div>
       <div class="mast-meta">SEOUL <i></i> WINTER 1979</div>
       <nav aria-label="显示与声音">
+        <button id="menuBtn" class="in-game" title="暂停菜单：继续 / 重开本关 / 返回片库">菜单</button>
         <button id="crtBtn">CRT:关</button>
         <button id="audioBtn">音效/BGM:开</button>
         <button id="scaleBtn" title="桌面端锁定整数倍像素，铺满模式允许非整数缩放">缩放:整数</button>
@@ -48,10 +49,11 @@
             <canvas id="gameCanvas" width="540" height="230" role="img" aria-label="冬夜横向像素战场"></canvas>
             <canvas id="textOverlay" width="540" height="230" aria-hidden="true"></canvas>
             <div id="telegramVignette" class="telegram-vignette hidden" aria-hidden="true"></div>
+            <button id="cutsceneSkipBtn" class="cutscene-skip hidden" type="button">跳过 [ESC]</button>
 
             <div id="titleModal">
               <div class="cover-copy">
-                <span class="cover-date">1979 · 12 · 12 <em>V0.3</em></span>
+                <span class="cover-date">1979 · 12 · 12 <em>V0.4.5 冬夜胶片</em></span>
                 <h1>汉城冬夜</h1>
                 <p>第五共和国全明星像素推线战记</p>
                 <div class="title-actions">
@@ -59,6 +61,12 @@
                   <button class="start secondary-start hidden" id="reverseModeBtn">二周目 · 守夜人 <span aria-hidden="true">▶</span></button>
                   <button class="start secondary-start hidden" id="endlessBtn">无尽 · 景福宫寒夜 <span aria-hidden="true">▶</span></button>
                   <button class="start secondary-start" id="dailyBtn">每日挑战 <span aria-hidden="true">▶</span></button>
+                </div>
+                <div class="cutscene-mode" id="cutsceneModeControl" role="group" aria-label="剧情演出模式">
+                  <span>剧情演出</span>
+                  <button type="button" data-cutscene-mode="unseen">仅首次</button>
+                  <button type="button" data-cutscene-mode="all">完整</button>
+                  <button type="button" data-cutscene-mode="off">关闭</button>
                 </div>
                 <p class="title-save" id="titleSaveLine">尚未建立战役档案</p>
                 <p class="title-unlock" id="reverseUnlockHint">通关正传六关后解锁「二周目」与「无尽 · 景福宫寒夜」</p>
@@ -86,11 +94,11 @@
             <div id="toastBox" class="toast" role="status"></div>
             <div id="aimHint" class="aim-hint hidden" role="status">选择落点：点击公路确认 · Esc / 再按同键取消</div>
 
-            <div id="telegramBar" class="telegram-bar hidden" role="status" aria-live="polite">
+            <div id="telegramBar" class="telegram-bar hidden">
               <span class="tg-tag">急电</span>
-              <div class="tg-body"><b id="tgTitle" class="tg-title"></b><span id="tgText" class="tg-text"></span></div>
-              <span id="tgCd" class="tg-cd">10s</span>
-              <div id="tgChoices" class="tg-choices"></div>
+              <div class="tg-body" role="status" aria-live="polite" aria-atomic="true"><b id="tgTitle" class="tg-title"></b><span id="tgText" class="tg-text"></span></div>
+              <span id="tgCd" class="tg-cd" aria-live="off">10s</span>
+              <div id="tgChoices" class="tg-choices" aria-live="off"></div>
             </div>
 
             <div id="dialogueModal" class="conversation hidden">
@@ -191,6 +199,19 @@
     </section>
   </div>
 
+  <div id="pauseMenu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseMenuTitle">
+    <section class="sheet pause-sheet">
+      <small>PAUSED　/　FIELD MENU</small>
+      <h2 id="pauseMenuTitle">暂停菜单</h2>
+      <p id="pauseMenuInfo">战斗、急电读秒与音乐已暂停。</p>
+      <div class="pause-actions">
+        <button id="pauseResumeBtn" class="accent" type="button">继续</button>
+        <button id="pauseRestartBtn" type="button">重开本关</button>
+        <button id="pauseTitleBtn" type="button">返回片库</button>
+      </div>
+    </section>
+  </div>
+
   <div id="newspaperModal" class="overlay hidden" role="dialog" aria-labelledby="newsHeadline">
     <article class="newspaper-paper">
       <header>
@@ -218,22 +239,27 @@
         <section class="sheet">
           <small>FIELD MANUAL　/　1979</small>
           <h2>操作说明</h2>
-          <p>从汉南洞开始，依次完成六关推线战役。片库里的四幅场景可点击预览；v0.3 新增指挥点技能、E/R 落点瞄准、敌情预告与适应波次、守城干扰车/前哨目标、寒夜无尽与每日挑战。</p>
+          <p>从汉南洞开始，依次完成六关推线战役。片库里的四幅场景可点击预览；v0.3 新增指挥点技能、E/R 落点瞄准、敌情预告与适应波次、守城干扰车/前哨目标、寒夜无尽与每日挑战；v0.4《冬夜胶片》加入 540×230 像素过场动画、双人电话对峙、立绘口型眨眼与升级版 BGM / 声纹音效；v0.4.5 完成全流程修复、人物聚焦运镜与暂停菜单。</p>
           <dl>
-            <dt>1 到 6</dt><dd>招募栏位对应的单位，同时只能有一辆英雄指挥车；场上上限 16 人（技能与急电空降同样受限）。</dd>
+            <dt>1 到 6</dt><dd>招募栏位对应的单位，同时只能有一辆英雄指挥车；场上上限 16 人（技能与急电空降同样受限）。禁用状态仍可点击查看缺钱/冷却/暂停原因。</dd>
             <dt>Q W E R</dt><dd>依次发动「喂？司令官吗」「忠！诚！」「西冰库传票」「白马越界增援」。Q/W/E 消耗 1 点指挥点，R 消耗 2 点；占点、击杀 Boss、回答急电、连续击杀与时间推移回复指挥点。</dd>
-            <dt>E / R 瞄准</dt><dd>按下 E 或 R（或点击技能卡）进入落点瞄准，点击公路确认施放；Esc 或再按同键取消。E 聚光灯范围伤害与击退，R 斜向炮火覆盖 200px 公路段。</dd>
-            <dt>Z / X / C</dt><dd>切换三段式战术姿态：全军冲锋、路障固守、掩护后撤。固守会亮起防线（正传 183.6px，守城贴近路障）；后撤时重伤单位与指挥车优先脱离交火回基地回血。守城模式默认固守。</dd>
-            <dt>↑ / ↓</dt><dd>切换出兵车道：上·掩体 / 中·装甲 / 下·侧翼 / 自动。也可直接点击公路的上中下三段。敌情条会在敌方出怪前 2.6 秒预告车道与兵种，看到「针对部署」说明敌军在反制你的车道堆积。</dd>
+            <dt>E / R 瞄准</dt><dd>按下 E 或 R（或点击技能卡）进入落点瞄准，点击公路确认施放；Esc 或再按同键取消。E 聚光灯范围伤害与击退，R 斜向炮火覆盖 200px 公路段。暂停时确认瞄准会提示暂停原因并保留瞄准状态，恢复后可继续施放。</dd>
+            <dt>Z / X / C</dt><dd>切换三段式战术姿态：全军冲锋、路障固守、掩护后撤。固守会亮起防线（正传 183.6px，守城贴近路障）；后撤时重伤单位与指挥车优先脱离交火回基地回血。守城模式默认路障固守。</dd>
+            <dt>↑ / ↓</dt><dd>切换出兵车道：自动时 ↑ 选上·掩体、↓ 选下·侧翼；其余状态沿「上·掩体 → 中·装甲 → 下·侧翼 → 自动」向下循环、反向上循环。也可直接点击公路的上中下三段。敌情条会在敌方出怪前 2.6 秒预告车道与兵种，看到「针对部署」说明敌军在反制你的车道堆积。</dd>
             <dt>满员或冷却 ≤ 0.4s</dt><dd>点击单位卡会预选 1 个待出击单位（NEXT 呼吸边框）。空位腾出后自动扣费出兵；再次点击取消。</dd>
-            <dt>F</dt><dd>二周目守城/无尽专属：路障最近 2.5 秒未受击时按 F 消耗资金抢修。反攻窗口开启后击毁右侧的通讯干扰车可削减 15 秒坚守；击毁敌方前进指挥所可削减 30 秒。</dd>
-            <dt>A / B</dt><dd>急电抉择弹出时快速二选一，10 秒内不强制暂停；舆论情报 TIER 2 可延长时限并在逾期时代选。</dd>
-            <dt>空格</dt><dd>暂停或继续。点击速度按钮切换一倍或二倍速。</dd>
+            <dt>F</dt><dd>二周目守城/无尽通用：路障最近 2.5 秒未受击时按 F 消耗政治资金抢修（按钮显示实际费用，资金不足时会变色提示）。</dd>
+            <dt>守城反攻</dt><dd>二周目守城专属：反攻窗口开启后，按 Z 转冲锋或用 E/R 技能集火右侧通讯干扰车可削减 15 秒坚守（把 R 炮火覆盖瞄向地图最右侧可拆敌方前进指挥所，削减 30 秒）。无尽模式没有干扰车与前哨。</dd>
+            <dt>A / B</dt><dd>急电抉择弹出时快速二选一，10 秒内不强制暂停；舆论情报 TIER 2 可延长时限并在逾期时代选（代选提示会附带完整效果说明）。</dd>
+            <dt>空格 / Enter / 点击</dt><dd>过场剧情中：未播完 → 瞬间补全台词；已播完 → 推进下一句/下一步；标题卡与走位镜头可按空格/Enter/点击快进。只有点击右上角「跳过 [ESC]」或按 Esc 才会跳过整段过场；跳过不会记为已看。</dd>
+            <dt>剧情演出模式</dt><dd>标题页可切换「仅首次 / 完整 / 关闭」，默认仅首次（看过的过场与守城兜底对白自动略过）；图鉴下方「胶片回放」可重温已解锁过场，过场播放期间胶片回放暂时锁定。</dd>
+            <dt>空格 / Esc / 菜单</dt><dd>战斗中空格暂停或继续；Esc 在非瞄准状态打开暂停菜单（继续 / 重开本关 / 返回片库），瞄准中 Esc 先取消瞄准。暂停菜单与操作说明打开时会冻结战斗、过场、急电读秒与 BGM。点击速度按钮切换一倍或二倍速；急电读秒按真实时间计算、不受 2x 加速影响，但暂停时同步冻结。</dd>
             <dt>军心</dt><dd>0–100。≥75 全军振奋（移速 +8%、占领 +25%）；≤25 触发 15 秒军心动摇，需夺回中场或发动技能稳住。</dd>
-            <dt>后期模式</dt><dd>通关正传六关后解锁二周目「首都警备司令部视角」与无尽「景福宫寒夜」（每 3 波三选一政策、每 5 波 Boss 与变体）；标题页每日挑战每天刷新一关 + 双变体组合。</dd>
+            <dt>后期模式</dt><dd>通关正传六关后解锁二周目「首都警备司令部视角」与无尽「景福宫寒夜」（每 3 波三选一政策、每 5 波 Boss 与变体；卡池满后寒夜补给回血 3% · 资金 +30 · 指挥点 +1）；标题页每日挑战每天刷新一关 + 双变体组合。</dd>
           </dl>
       <div class="section-line codex-head"><h2>角色像素图鉴</h2><small>CODEX · 56×56</small></div>
       <div id="codexStrip" class="codex-strip"></div>
+      <div class="section-line codex-head"><h2>胶片回放</h2><small>FILM ARCHIVE · v0.4.5</small></div>
+      <div id="filmReplay" class="film-replay"></div>
       <button id="manualClose" class="accent">返回</button>
     </section>
   </dialog>

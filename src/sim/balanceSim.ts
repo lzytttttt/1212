@@ -1,7 +1,7 @@
 import type { PolicyBranch, PolicyDef, StageDef, TelegramEventDef } from '../data/schemas';
 import { COUP_ROSTER, DEFENSE_ROSTER, type Roster } from '../data/units';
 import { COUP_STAGES, DEFENSE_STAGES } from '../data/stages';
-import { ENDLESS_STAGE } from '../data/endless';
+import { ENDLESS_STAGE, ENDLESS_SUPPLY } from '../data/endless';
 import { getDailyChallenge } from '../data/daily';
 import { applyPolicy, createBonusState, nextPolicyOffers } from '../data/policies';
 import { Battle } from '../engine/world';
@@ -84,6 +84,16 @@ function act(battle: Battle, strategy: Strategy): void {
   const state = battle.state;
   if (!state.running || state.paused || state.phase !== 'battle') return;
 
+  // v0.4.5：守城机器人模拟真实玩家——反攻窗口切冲锋并集火干扰车，窗口结束回固守
+  const counterWindow = state.counterWindow;
+  if (state.mode === 'defense') {
+    if (counterWindow?.active) {
+      if (state.stance !== 'charge') battle.setStance('charge');
+    } else if (state.stance !== 'fortify') {
+      battle.setStance('fortify');
+    }
+  }
+
   // 守城抢修：路障受损且不在压制中时优先修理
   if (
     state.barricade &&
@@ -96,9 +106,29 @@ function act(battle: Battle, strategy: Strategy): void {
     battle.repairBarricade();
   }
 
-  // 施放技能：Q/W/E/R 有指挥点且冷却就绪即用
-  for (const id of ['r', 'e', 'w', 'q'] as const) {
-    if (battle.canCastSkill(id).ok) {
+  // 施放技能：守城把 E/R 留给反攻窗口集火干扰车；其余情况有指挥点即用
+  const jammer = counterWindow?.active
+    ? state.units.find((u) => u.isJammer && u.hp > 0) ?? null
+    : null;
+  if (state.mode === 'defense') {
+    if (jammer) {
+      if (battle.canCastSkill('e').ok) battle.castSkill('e', jammer.x);
+      if (battle.canCastSkill('r').ok) {
+        // R 炮火覆盖右侧敌方前哨（-30s 坚守）；干扰车交给 E + 冲锋单位集火
+        battle.castSkill('r', 500);
+      }
+    }
+  } else {
+    for (const id of ['r', 'e'] as const) {
+      if (battle.canCastSkill(id).ok) {
+        battle.castSkill(id);
+      }
+    }
+  }
+  const reserve =
+    state.mode === 'defense' && !counterWindow?.active ? 3 : 0;
+  for (const id of ['w', 'q'] as const) {
+    if (state.commandPoints >= 1 + reserve && battle.canCastSkill(id).ok) {
       battle.castSkill(id);
     }
   }
@@ -282,11 +312,14 @@ interface EndlessResult {
   timeSec: number;
   kills: number;
   picks: number;
+  policies: number;
+  supplies: number;
+  avgWaveInterval: number;
   mutators: string[];
   survived: boolean;
 }
 
-function simulateEndless(strategy: Strategy, maxSeconds = 180): EndlessResult {
+function simulateEndless(strategy: Strategy, maxSeconds = 1200): EndlessResult {
   const bonus = createBonusState();
   const battle = new Battle({
     stage: ENDLESS_STAGE,
@@ -304,19 +337,21 @@ function simulateEndless(strategy: Strategy, maxSeconds = 180): EndlessResult {
   let elapsed = 0;
   let actTimer = 0;
   let picks = 0;
+  let supplies = 0;
   while (state.phase === 'battle' && elapsed < maxSeconds) {
     if (state.endless?.policyPromptPending) {
       const offer = pickPolicy(nextPolicyOffers(bonus), strategy.branch);
       if (offer) {
         applyPolicy(bonus, offer);
       } else {
-        // 政策卡池已满 → 寒夜补给（与 main.ts 保持一致）
+        // 政策卡池已满 → 寒夜补给（与 main.ts 共用 ENDLESS_SUPPLY 数值）
         state.playerBase.hp = Math.min(
           state.playerBase.maxHp,
-          state.playerBase.hp + Math.round(state.playerBase.maxHp * 0.06)
+          state.playerBase.hp + Math.round(state.playerBase.maxHp * ENDLESS_SUPPLY.healRatio)
         );
-        state.resource = Math.min(state.maxResource, state.resource + 60);
-        battle.gainCommandPoint(2);
+        state.resource = Math.min(state.maxResource, state.resource + ENDLESS_SUPPLY.resource);
+        battle.gainCommandPoint(ENDLESS_SUPPLY.commandPoints);
+        supplies++;
       }
       state.endless.policyPromptPending = false;
       picks++;
@@ -329,12 +364,16 @@ function simulateEndless(strategy: Strategy, maxSeconds = 180): EndlessResult {
     battle.update(dt);
     elapsed += dt;
   }
+  const wave = state.endless?.wave ?? 0;
   return {
     strategy,
-    wave: state.endless?.wave ?? 0,
+    wave,
     timeSec: state.time,
     kills: state.stats.totalKills,
     picks,
+    policies: picks - supplies,
+    supplies,
+    avgWaveInterval: wave > 0 ? state.time / wave : 0,
     mutators: [...(state.endless?.appliedMutators ?? [])],
     survived: state.phase === 'battle'
   };
@@ -356,7 +395,7 @@ function fmtTime(sec: number): string {
 }
 
 function main(): void {
-  console.log('=== 《1979：汉城冬夜》v0.3 无头平衡模拟 ===\n');
+  console.log('=== 《1979：汉城冬夜》v0.4.5 无头平衡模拟 ===\n');
   console.log('【正传六关 · 各策略独立开局（含战后政策三选一）】');
   const coupResults: CampaignResult[] = [];
   for (const strategy of STRATEGIES) {
@@ -387,17 +426,19 @@ function main(): void {
     for (const line of result.lines) console.log(line);
   }
 
-  console.log('\n【无尽 · 景福宫寒夜（模拟至阵亡或 420s 上限）】');
+  console.log('\n【无尽 · 景福宫寒夜（模拟至阵亡或 1200s 上限）】');
   const endlessResults: EndlessResult[] = [];
   for (const strategy of STRATEGIES) {
-    const result = simulateEndless(strategy, 420);
+    const result = simulateEndless(strategy, 1200);
     endlessResults.push(result);
     console.log(
       `${strategy.label}(${strategy.id}) → 第 ${result.wave} 波 · 耗时 ${result.timeSec.toFixed(
         1
-      )}s · 歼敌 ${result.kills} · 政策 ${result.picks} 次 · 变体 [${
+      )}s · 平均波间隔 ${result.avgWaveInterval.toFixed(2)}s · 歼敌 ${
+        result.kills
+      } · 政策 ${result.policies} 次 / 寒夜补给 ${result.supplies} 次 · 变体 [${
         result.mutators.join(', ') || '无'
-      }]${result.survived ? ' · 仍存活' : ''}`
+      }]${result.survived ? ` · 触达 1200s 上限仍存活` : ' · 已阵亡'}`
     );
   }
 
@@ -414,6 +455,25 @@ function main(): void {
   if (balanced && !balanced.won) {
     console.warn('\n[提示] 均衡策略未能通关正传六关，建议关注关卡难度曲线。');
   }
+  const defenseAllClear = defenseResults.every((r) => r.stagesCleared === DEFENSE_STAGES.length);
+  if (!defenseAllClear) {
+    throw new Error('存在未能通关守城四关的策略，请检查守城难度或机器人指令！');
+  }
+  const totalCounter = defenseResults.reduce((sum, r) => sum + r.counterAttacks, 0);
+  const totalOutposts = defenseResults.reduce((sum, r) => sum + r.outposts, 0);
+  if (totalCounter === 0 && totalOutposts === 0) {
+    throw new Error('守城模拟未执行任何反攻/前哨目标，请检查守城节奏与机器人策略！');
+  }
+  const maxEndlessWave = Math.max(...endlessResults.map((r) => r.wave));
+  if (maxEndlessWave < 30) {
+    throw new Error(`无尽模式最高仅到第 ${maxEndlessWave} 波，难度曲线过高或模拟配置异常！`);
+  }
+  if (endlessResults.some((r) => r.survived)) {
+    console.warn('\n[提示] 仍有策略在无尽 1200s 上限时存活，请关注后期成长曲线。');
+  }
+  console.log(
+    `\n守城目标达成：反攻合计 ${totalCounter} 次 · 拆前哨合计 ${totalOutposts} 座；无尽最高第 ${maxEndlessWave} 波。`
+  );
   console.log('\n模拟完成。');
 }
 

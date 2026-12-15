@@ -5,6 +5,7 @@ import { COUP_STAGES } from '../data/stages';
 /** LocalStorage 战役进度、历史评级、角色像素图鉴与 v0.3 无尽/每日记录 */
 
 export type RankId = 'S' | 'A' | 'B' | 'C';
+export type CutsceneMode = 'all' | 'unseen' | 'off';
 
 export interface EndlessBest {
   wave: number;
@@ -28,12 +29,18 @@ export interface SaveData {
   bestTime: Record<string, number>;
   /** v0.2 首关首次游玩微引导是否已展示 */
   tutorialSeen: boolean;
-  /** v0.3 守城/无尽微引导是否已展示 */
+  /** v0.3 守城微引导是否已展示（不再被无尽模式污染） */
   defenseTutorialSeen: boolean;
+  /** v0.4.5 无尽模式独立微引导是否已展示 */
+  endlessTutorialSeen: boolean;
   /** v0.3 无尽模式最佳记录 */
   endlessBest: EndlessBest | null;
   /** v0.3 每日挑战最佳记录（按 YYYY-MM-DD） */
   dailyBest: Record<string, DailyBest>;
+  /** v0.4 已观看过的过场 ID（unseen 模式下自动略过） */
+  seenCutscenes: string[];
+  /** v0.4 剧情演出模式：完整 / 仅首次 / 关闭（默认 unseen） */
+  cutsceneMode: CutsceneMode;
 }
 
 const STORAGE_KEY = 'seoul-1979-rts.save.v1';
@@ -77,9 +84,16 @@ function createEmptySave(): SaveData {
     bestTime: {},
     tutorialSeen: false,
     defenseTutorialSeen: false,
+    endlessTutorialSeen: false,
     endlessBest: null,
-    dailyBest: {}
+    dailyBest: {},
+    seenCutscenes: [],
+    cutsceneMode: 'unseen'
   };
+}
+
+function normalizeCutsceneMode(value: unknown): CutsceneMode {
+  return value === 'all' || value === 'unseen' || value === 'off' ? value : 'unseen';
 }
 
 export function loadSave(): SaveData {
@@ -109,8 +123,13 @@ export function loadSave(): SaveData {
       bestTime: parsed.bestTime ?? {},
       tutorialSeen: parsed.tutorialSeen === true,
       defenseTutorialSeen: parsed.defenseTutorialSeen === true,
+      endlessTutorialSeen: parsed.endlessTutorialSeen === true,
       endlessBest: endless,
-      dailyBest: parsed.dailyBest && typeof parsed.dailyBest === 'object' ? parsed.dailyBest : {}
+      dailyBest: parsed.dailyBest && typeof parsed.dailyBest === 'object' ? parsed.dailyBest : {},
+      seenCutscenes: Array.isArray(parsed.seenCutscenes)
+        ? [...new Set(parsed.seenCutscenes.filter((id): id is string => typeof id === 'string'))]
+        : [],
+      cutsceneMode: normalizeCutsceneMode(parsed.cutsceneMode)
     };
   } catch {
     return createEmptySave();
@@ -151,7 +170,7 @@ export function rankCriteriaText(mode: CampaignMode): string {
 }
 
 export function dailyCriteriaText(): string {
-  return `S：耗时 < ${DAILY_S_RANK_TIME}s 且战损 ≤ ${DAILY_S_RANK_LOSSES}；战损 > ${DAILY_B_RANK_LOSSES} 降为 B；失败 C`;
+  return `S：耗时 < ${DAILY_S_RANK_TIME}s 且战损 ≤ ${DAILY_S_RANK_LOSSES}；战损 > ${DAILY_B_RANK_LOSSES} 降为 B；失败显示「挑战失败」`;
 }
 
 export function rankLabel(mode: CampaignMode, rank: RankId): string {
@@ -210,19 +229,27 @@ export function recordStageClear(current: SaveData, record: ClearRecord): SaveDa
   return next;
 }
 
-export function recordStageProgress(current: SaveData, stageId: string): SaveData {
+export function recordStageProgress(
+  current: SaveData,
+  stageId: string,
+  portraits: readonly PortraitId[] = []
+): SaveData {
   const tutorialTouched = stageId === 'coup-01';
-  const defenseTouched = isDefenseStageId(stageId);
+  const defenseTouched = isDefenseStageId(stageId) && stageId !== 'endless-gyeongbok';
+  const codex = [...new Set([...current.codex, ...portraits])];
+  const codexChanged = codex.length !== current.codex.length;
   if (
     current.clearedStages.includes(stageId) &&
     (!tutorialTouched || current.tutorialSeen) &&
-    (!defenseTouched || current.defenseTutorialSeen)
+    (!defenseTouched || current.defenseTutorialSeen) &&
+    !codexChanged
   ) {
     return current;
   }
   const next: SaveData = {
     ...current,
     clearedStages: [...new Set([...current.clearedStages, stageId])],
+    codex,
     tutorialSeen: current.tutorialSeen || tutorialTouched,
     defenseTutorialSeen: current.defenseTutorialSeen || defenseTouched
   };
@@ -235,6 +262,41 @@ export function markDefenseTutorialSeen(current: SaveData): SaveData {
   const next: SaveData = { ...current, defenseTutorialSeen: true };
   persistSave(next);
   return next;
+}
+
+export function markEndlessTutorialSeen(current: SaveData): SaveData {
+  if (current.endlessTutorialSeen) return current;
+  const next: SaveData = { ...current, endlessTutorialSeen: true };
+  persistSave(next);
+  return next;
+}
+
+/* ------------------------------------------------------------------ */
+/* v0.4 过场观看记录 / 三档剧情模式                                     */
+/* ------------------------------------------------------------------ */
+
+export function markCutsceneSeen(current: SaveData, cutsceneId: string): SaveData {
+  if (!cutsceneId || current.seenCutscenes.includes(cutsceneId)) return current;
+  const next: SaveData = {
+    ...current,
+    seenCutscenes: [...current.seenCutscenes, cutsceneId]
+  };
+  persistSave(next);
+  return next;
+}
+
+export function setCutsceneMode(current: SaveData, mode: CutsceneMode): SaveData {
+  if (current.cutsceneMode === mode) return current;
+  const next: SaveData = { ...current, cutsceneMode: normalizeCutsceneMode(mode) };
+  persistSave(next);
+  return next;
+}
+
+/** 默认 'unseen'：首次自动播放，已看过的重打自动跳过 */
+export function shouldPlayCutscene(save: SaveData, cutsceneId: string): boolean {
+  if (save.cutsceneMode === 'off') return false;
+  if (save.cutsceneMode === 'all') return true;
+  return !save.seenCutscenes.includes(cutsceneId);
 }
 
 export interface EndlessResult {
@@ -257,7 +319,7 @@ export function recordEndlessResult(
     : { ...previous! };
   const next: SaveData = {
     ...current,
-    defenseTutorialSeen: true,
+    endlessTutorialSeen: true,
     endlessBest: best
   };
   persistSave(next);

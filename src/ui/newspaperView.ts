@@ -1,36 +1,14 @@
 import { paintCity } from '../art/cityPainter';
-import type { CampaignMode } from '../data/schemas';
-import { rankLabel, type RankId } from '../engine/saveSystem';
+import {
+  buildNewspaperBreakdownLines,
+  deriveNewspaperButtons,
+  endlessNewspaperSummary,
+  fmtNewsTime,
+  newspaperStatRank,
+  type NewspaperResult
+} from '../data/newspaperPayload';
 
-export type NewspaperMode = CampaignMode | 'endless' | 'daily';
-
-export interface NewspaperResult {
-  won: boolean;
-  mode: NewspaperMode;
-  timeSec: number;
-  kills: number;
-  losses: number;
-  /** 无尽模式没有字母评级 */
-  rank: RankId | null;
-  sceneIndex: number;
-  reverseJustUnlocked: boolean;
-  /** 二周目反攻窗口成功次数 */
-  counterAttacks?: number;
-  /** v0.3：摧毁敌方前进指挥所次数 */
-  outpostsDestroyed?: number;
-  /** v0.3：评级阈值说明 */
-  rankCriteria?: string;
-  /** v0.3：分项战报 / 里程碑 */
-  performanceNotes?: string[];
-  /** v0.3：历史最佳 / 新纪录说明 */
-  bestNote?: string;
-  /** v0.3：生效的关卡变体名称 */
-  modifiers?: string[];
-  /** v0.3：无尽模式结果 */
-  endless?: { wave: number; bestWave: number; newRecord: boolean };
-  /** v0.3：每日挑战结果 */
-  daily?: { dateKey: string; bestRank: string | null; newRecord: boolean };
-}
+export type { NewspaperMode, NewspaperResult } from '../data/newspaperPayload';
 
 export interface NewspaperHandlers {
   onRetry: () => void;
@@ -67,33 +45,16 @@ export class NewspaperView {
   }
 
   show(result: NewspaperResult): void {
-    const time = `${String(Math.floor(result.timeSec / 60)).padStart(2, '0')}:${String(
-      Math.floor(result.timeSec % 60)
-    ).padStart(2, '0')}`;
+    const time = fmtNewsTime(result.timeSec);
     this.setText('statTime', time);
     this.setText('statLosses', `${result.losses} / ${result.kills}`);
-    if (result.mode === 'coup' || result.mode === 'defense') {
-      this.setText('statRank', result.rank ? rankLabel(result.mode, result.rank) : '—');
-    }
+    this.setText('statRank', newspaperStatRank(result));
 
     if (result.mode === 'endless') {
-      this.setText('statRank', `第 ${result.endless?.wave ?? 0} 波`);
       this.setText('newsHeadline', '景福宫寒夜未明！光化门阵地仍在死守');
       this.setText('newsWeather', '天气：特大暴雪，路面结冰');
-      const record = result.endless?.newRecord
-        ? ` 本报确认：今夜坚守至第 ${result.endless.wave} 波，创下新的寒夜纪录！`
-        : ` 历史最佳：第 ${result.endless?.bestWave ?? 0} 波。`;
-      this.setText(
-        'newsSummary',
-        `本报讯：暴雪封住了汉城最后一盏路灯，首都守军残部一波接一波涌向光化门。保安司阵地坚守到第 ${
-          result.endless?.wave ?? 0
-        } 波后终于被突破，雪地上只剩下履带印、弹坑和散落的政策传单。${record}`
-      );
+      this.setText('newsSummary', endlessNewspaperSummary(result));
     } else if (result.mode === 'daily') {
-      this.setText(
-        'statRank',
-        result.rank ? rankLabel('coup', result.rank) : '挑战失败'
-      );
       if (result.won) {
         this.setText('newsHeadline', '今日挑战告捷！特别任务目标顺利达成');
         this.setText('newsWeather', '天气：汉城雪夜，变体生效');
@@ -157,17 +118,11 @@ export class NewspaperView {
       );
     }
 
-    // v0.3 复盘明细
+    // v0.3 复盘明细（v0.4.5：集中去重，变体只出现一行）
     const breakdown = document.getElementById('newsBreakdown');
     if (breakdown) {
       breakdown.textContent = '';
-      const lines: string[] = [];
-      const notes = result.performanceNotes ?? [];
-      for (const note of notes) lines.push(note);
-      if (result.modifiers && result.modifiers.length > 0) {
-        lines.push(`生效变体：${result.modifiers.join(' / ')}`);
-      }
-      if (result.rankCriteria) lines.push(`评级依据：${result.rankCriteria}`);
+      const lines = buildNewspaperBreakdownLines(result);
       for (const line of lines) {
         const p = document.createElement('p');
         p.textContent = line;
@@ -181,19 +136,13 @@ export class NewspaperView {
       }
     }
 
-    const retryBtn = this.retryBtn;
-    if (retryBtn) {
-      retryBtn.classList.toggle(
-        'hidden',
-        (result.won && result.mode !== 'daily') || result.mode === 'endless'
-      );
-      retryBtn.textContent = result.mode === 'daily' ? '再战今日挑战' : '重玩本关';
+    const buttons = deriveNewspaperButtons(result);
+    if (this.retryBtn) {
+      this.retryBtn.classList.toggle('hidden', !buttons.showRetry);
+      this.retryBtn.textContent = buttons.retryLabel;
     }
     if (this.playAgainBtn) {
-      if (result.mode === 'coup') this.playAgainBtn.textContent = '重返 1979';
-      else if (result.mode === 'defense') this.playAgainBtn.textContent = '重守汉城';
-      else if (result.mode === 'endless') this.playAgainBtn.textContent = '再守一夜';
-      else this.playAgainBtn.textContent = '返回标题';
+      this.playAgainBtn.textContent = buttons.playAgainLabel;
     }
 
     const canvas = document.getElementById('newsScene') as HTMLCanvasElement | null;

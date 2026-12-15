@@ -17,6 +17,12 @@
   "include": [
     "src/sim/**/*.ts",
     "src/engine/saveSystem.ts",
+    "src/engine/cutscene.ts",
+    "src/data/cutscenes.ts",
+    "src/data/units.ts",
+    "src/data/newspaperPayload.ts",
+    "src/art/palettes.ts",
+    "src/art/constants.ts",
     "src/art/tacticalPainter.ts",
     "src/art/fxPainter.ts"
   ]

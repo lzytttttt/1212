@@ -21,12 +21,14 @@ export interface UnitRenderModel {
   parachuting?: boolean;
   /** 当前关卡 p.snow，用于车顶 1–2px 积雪线 */
   snowColor?: string;
+  /** v0.4 过场演员朝向覆盖（默认按阵营） */
+  facing?: 1 | -1;
 }
 
 /** 1:1 定稿单位像素精灵绘制（含伞降、后坐、炮口白烟与敬礼帧） */
 export function drawUnitSprite(ctx: CanvasRenderingContext2D, u: UnitRenderModel, tick: number): void {
   ctx.save();
-  const dir = u.team === 'player' ? 1 : -1;
+  const dir = u.facing ?? (u.team === 'player' ? 1 : -1);
   const bodyRecoil = (u.recoilTimer ?? 0) > 0 && (u.isTank || u.isMortar) ? -dir * 2 : 0;
   const sway = u.parachuting ? Math.round(Math.sin(tick * 0.14 + u.x) * 3) : 0;
   ctx.translate(Math.round(u.x + bodyRecoil + sway), Math.round(u.y));

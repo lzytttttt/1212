@@ -87,7 +87,7 @@ export const DEFENSE_TUNING: DefenseTuning = {
   windowEnemyAttackMult: 0.85,
   windowEnemySpawnMult: 1.25,
   outpostCutSeconds: 30,
-  counterJammerX: 350,
+  counterJammerX: 310,
   counterJammerHp: 560,
   counterJammerUnitId: 'jammer_van'
 };

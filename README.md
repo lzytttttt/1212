@@ -7,7 +7,8 @@
 ![Vite 6](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Canvas 540×230](https://img.shields.io/badge/Canvas-540%C3%97230-33454e)
-![v0.3](https://img.shields.io/badge/v0.3-战术闭环与寒夜无尽-f0c989)
+![v0.4.5](https://img.shields.io/badge/v0.4.5-冬夜胶片修复-f0c989)
+![Tests 29](https://img.shields.io/badge/Tests-29%20passed-99c7ad)
 ![Campaign 6+4](https://img.shields.io/badge/Campaign-6%20%2B%204-8a5a5a)
 [![License: MIT](https://img.shields.io/badge/License-MIT-9c7a5a)](LICENSE)
 [![Play](https://img.shields.io/badge/在线试玩-GitHub%20Pages-99c7ad)](https://lzytttttt.github.io/1212/)
@@ -32,9 +33,65 @@
 - 所有城景、头像、兵种、弹坑、干扰车都由代码一笔一笔画出来，游戏本体没有任何图片素材；
 - 音效与 BGM 由 Web Audio 实时合成，工程里没有一个音频文件；
 - 正传 6 关 + 二周目守城 4 关 + 无尽「景福宫寒夜」+ 每日挑战；
-- **v0.3 战术闭环与寒夜无尽**：后撤/坦克掩护/炮击预警/切后加成等规则修复，守城默认固守 + 干扰车反攻窗口 + 可拆前哨 + 受击压制抢修，敌情预告与适应波次，共享指挥点与 E/R 落点瞄准，三选一政策 + 规则型 TIER 2，5 个急电事件池，六关时间线、无尽模式、每日挑战变体、号外复盘与 `npm test` / `npm run sim`。
+- **v0.3 战术闭环与寒夜无尽**：后撤/坦克掩护/炮击预警/切后加成等规则修复，守城默认固守 + 干扰车反攻窗口 + 可拆前哨 + 受击压制抢修，敌情预告与适应波次，共享指挥点与 E/R 落点瞄准，三选一政策 + 规则型 TIER 2，5 个急电事件池，六关时间线、无尽模式、每日挑战变体、号外复盘与 `npm test` / `npm run sim`；
+- **v0.4《冬夜胶片》**：独立 540×230 过场引擎 + Zoom-Clamped 虚拟相机，正传 6 关战前 / 第一关战后 / 终章破晓 / 二周目开篇共 10 段数据驱动胶片；章节时间地点卡、公路小人默片、双人红蓝电话对峙分屏；立绘眨眼与说话口型、角色声纹、电话/挂断/打字机/快门/警笛音效与 `tension`/`epilogue` 双过场 BGM；支持 `Space/Enter/点击` 推进、`Esc`/按钮跳过、三档剧情模式、已看记录与图鉴胶片回放；顺手修复 2x 倍速下急电读秒被加速的遗留 Bug。
+- **v0.4.5 全方位修复**：修复无尽/每日号外数据断链与变体重复；手册/暂停菜单冻结过场与战斗并锁定胶片回放；修正 `pre_stage_2` 倒跑与 4 段过场时间线；`↑/↓` 车道方向、暂停瞄准、过场隐形跳过热区、`1366×768/1280×720/390×844` 响应式；无尽独立引导与守城反攻/前哨模拟可复现；图鉴随关卡落盘、守城对话遵守「仅首次」与过场 BGM、暂停菜单（继续/重开/返回片库）、toast 队列、按钮原因反馈、抢修费用显示、急电无障碍与暂停冻结说明；**全部过场相机改为 `focusActors` 人物聚焦跟拍而非固定居中**。
 
 > 美术总监（如果有的话）定的第一条规矩：**谁用 `ctx.arc()` 画圆，谁就去西冰库喝茶。**
+
+## 🛠️ v0.4.5 全方位修复与人物聚焦镜头
+
+### 1. 结算、流程与状态机
+- **号外结算单一事实源**：新增 `src/data/newspaperPayload.ts` 纯函数构造无尽/每日 payload——无尽《汉城号外》历史评级、正文、复盘全部显示真实波数/最佳/新纪录；每日挑战「生效变体」去重为一行，失败统一显示「挑战失败」。
+- **手册/暂停菜单全局冻结**：打开操作说明、暂停菜单时冻结过场、战斗、固定步长累计器、急电读秒与 BGM；过场中打开手册不再在背后开战，手册内胶片回放暂时锁定，旧过场替换不再丢失完成回调。
+- **暂停菜单**：战斗/过场中顶栏「菜单」按钮或战斗 `Esc` 打开暂停菜单，可继续、重开本关/今日挑战/无尽、返回片库。
+
+### 2. 输入、响应式与过场数据
+- `↑/↓` 车道方向修正：自动时 `↑` 选上·掩体、`↓` 选下·侧翼，其余沿「上 → 中 → 下 → 自动」循环。
+- E/R 瞄准中暂停后点击不再静默清空：给出「战斗暂停中」提示并保留瞄准，恢复后可继续施放。
+- 删除过场画布右上角隐形跳过热区；仅 `#cutsceneSkipBtn` 与 `Esc` 可跳过，且跳过不记入 `seenCutscenes`。
+- 窄屏标题改为自适应高度 + 2 列按钮网格；`1366×768`/`1280×720`/`1024×768` 战斗页收紧外壳布局，首屏无纵向滚动。
+
+### 3. 过场镜头聚焦人物（`focusActors`）
+- `CutsceneCamera` 步骤新增 `focusActors` / `focusOffsetX` / `focusOffsetY`：引擎逐帧计算目标演员包围盒中心并先短促缓动追上、随后实时跟拍走位，不再固定盯住世界中心。
+- 10 段过场脚本全部重新构图：`pre_stage_1/3/4/6`、`post_stage_1`、`pre_ng_plus` 聚焦主角小队与车辆；`pre_stage_2` 跟拍奔跑宪兵（同步修正朝向）；`pre_stage_5` 跟拍桥头推进与敌方装甲车；枪战/终局切至开火者与对峙双方。相机仍严格 Zoom-Clamped 在 `540×230` 内零黑边。
+- 修正 `pre_stage_1/4/5/6`、`pre_ng_plus` 标题卡时间与关卡时钟一致；`pre_stage_2` 士兵面朝移动方向。
+- 标题卡/走位/镜头等非文本步骤支持 `Space/Enter/点击` 快进；触屏提示显示 `[点击继续]`；跳过不记已看。
+
+### 4. 引导、守城平衡、无尽曲线与体验打磨
+- 无尽独立微引导与存档标记 `endlessTutorialSeen`，不再提示不存在的干扰车/前哨，也不污染守城微引导；手册拆分抢修与守城反攻条目。
+- 守城：干扰车提前到 `x=310`、速度 5→7，固守线/冲锋 + E/R 集火可稳定击毁；敌方前进指挥所可作为 R 炮火覆盖目标拆除（-30s）；模拟机器人新增切冲锋/瞄准/拆前哨逻辑。
+- 无尽：波次间隔下限升至 6.8s、15 波后分段加速成长、20 波后高阶组合；政策卡池耗尽后的寒夜补给统一为 `ENDLESS_SUPPLY`（回血 3% · 资金 +30 · 指挥点 +1）；官方模拟延至 1200s，四策略真实阵亡于 24–59 波。
+- 图鉴随每关通关进度落盘；守城 2–4 关兜底对白遵守「仅首次」且带 `tension` BGM；`tacticalTip` 数据字段让关键战术提示在局内 toast 呈现。
+- toast 改为最多 3 条队列、玩家操作反馈可置顶；warning 定时器重置；急电自动代选合并为单条含效果说明的 toast；禁用按钮使用 `aria-disabled` 仍可点击查看原因；抢修按钮显示实际费用并在缺钱时变色；急电条 `aria-live` 仅播报标题/正文；过场关卡标题卡/兜底对白状态一致。
+
+## 🎞️ v0.4 核心迭代《冬夜胶片》
+
+### 1. 独立过场引擎与虚拟相机
+
+- `src/engine/cutscene.ts`（`CutscenePlayer`）保持纯逻辑零 DOM/Canvas：60Hz 固定步长，支持 `titleCard / fade / camera / spawnActor / moveActor / actorPose / caption / phoneDuel / fx / audio / wait / parallel` 全部声明式步骤；`camera` 支持 `focusActors` 人物聚焦跟拍。
+- `src/data/cutscenes.ts` 数据驱动 9 段剧情胶片 + `demo` 调试胶片：`pre_stage_1..6`、`post_stage_1`、`ending_main`、`pre_ng_plus`，所有头像/精灵/色板/关卡 ID 均有自动化完整性校验。
+- `src/render/cutsceneRenderer.ts` 复用烘焙城景与 `spritePainter` 演员，新增 **Zoom-Clamped 虚拟相机**（极端焦点 `0,0/1.0` 与 `540,230/1.4` 也严格落在 `[0,540]×[0,230]` 内，零黑边），支持 16px 电影黑边、雪暴、照明弹、探照灯、枪口闪白与震屏。
+- 战前过场结束无缝调用 `battle.begin()` 切入战斗；第一关战后与终章先播胶片再进入三选一 /《汉城号外》，不再重复弹出旧版静态对话框（无过场关卡的 `dialogueModal` 保留为兜底，并升级打字机与声纹）。
+
+### 2. 三大电影镜头语法
+
+- **章节时间地点卡**：黑幕扫描线 + 琥珀等宽时间戳 + 白色地点 + 电报机逐字打出 + 闪烁光标。
+- **540×230 公路小人默片**：真实城景中可复用兵种/Boss/车辆精灵走位、瞄准、后坐力、敬礼与伞降。
+- **双人红蓝电话对峙分屏**：左右 56×56 像素立绘（窄屏 40×40 贴边），发言方高亮边框与口型微动，听方压暗 45%，中央红蓝像素脉冲波形，台词按专属声纹逐字打出，支持打字补全 / 自动 3.2s 兜底。
+
+### 3. 立绘微动画与音频升级
+
+- `portraitPainter.ts`：9 位角色眨眼锚点（3.2–4.8s 随机相位，持续 0.12s）与说话口型；新增 `drawAnimatedFace`。
+- `sequencer.ts`：新增过场锁轨 `setTrackOverride` 与 **tension（BPM 88 冬夜密谋）**、**epilogue（BPM 76 汉城破晓）** 两轨；原有四轨升级为五层编曲（bass / lead / harmony / pad / drums 位掩码），按战场强度与军心逐层叠加。
+- `synth.ts`：主增益 + 压缩总线、短促起音防爆音、缓存噪声缓冲；强化全部战斗音效，并新增角色说话声纹 `playVoiceBlip(pitchHz)`、`phoneRing`、`phoneHangup`、`typewriter`、`shutter`、`siren`。
+
+### 4. 防拖沓交互、存档与图鉴回放
+
+- 过场中 `Space / Enter / 点击`：打字中补全整句 → 已播完推进下一步；`Esc` 或右上角「跳过 [ESC]」0.18s 淡出跳过。
+- 存档新增 `seenCutscenes: string[]` 与 `cutsceneMode: 'all' | 'unseen' | 'off'`（默认仅首次），标题页提供三档切换；野战手册新增「胶片回放」重温已解锁过场。
+- 调试入口 `window.__seoul1979.cutscene(id)` / `cutsceneSkip()` / `cutsceneStep(seconds)`，`?cutscene=pre_stage_6` 直达验收。
+- 修复 `world.ts` 2x 倍速下急电读秒被加速的 Bug（改为独立按 `realDt` 扣除，受暂停但不被 `speedMult` 缩放），新增 regression 断言。
 
 ## 📼 v0.3 核心迭代
 
@@ -144,13 +201,14 @@
 | --- | --- |
 | `1` – `6` | 派遣对应单位 |
 | `Q` `W` | 即时释放技能（各消耗 1 指挥点） |
-| `E` `R` | 进入落点瞄准：移动鼠标选择位置，点击公路确认；`Esc` 或再按同键取消（E 耗 1 点，R 耗 2 点） |
+| `E` `R` | 进入落点瞄准：移动鼠标选择位置，点击公路确认；`Esc` 或再按同键取消（E 耗 1 点，R 耗 2 点）；暂停中确认会提示并保留瞄准 |
 | `Z` / `X` / `C` | 全军冲锋 / 路障固守 / 掩护后撤 |
-| `↑` / `↓` 或点击公路三段 | 切换出兵车道（自动 / 上 / 中 / 下） |
+| `↑` / `↓` 或点击公路三段 | 切换出兵车道：自动时 `↑` 上·掩体、`↓` 下·侧翼；其余沿「上 → 中 → 下 → 自动」循环 |
 | 满员 / 冷却 ≤ 0.4s 时点卡 | 预选 1 个待出击单位 |
-| `F` | 守城/无尽：路障最近 2.5 秒未受击时抢修路障 |
-| `A` / `B` | 急电二选一（10 秒，舆论 T2 为 15 秒） |
+| `F` | 守城/无尽：路障最近 2.5 秒未受击时抢修路障（按钮显示实际费用） |
+| `A` / `B` | 急电二选一（10 秒，舆论 T2 为 15 秒；暂停时读秒冻结） |
 | `空格` | 暂停 / 继续 |
+| `Esc` / `菜单` | 战斗取消瞄准或打开暂停菜单（继续 / 重开本关 / 返回片库）；过场中 `Esc` 跳过过场 |
 | `1x / 2x` | 切换模拟速度 |
 | `CRT` / `缩放` / `操作说明` | 扫描线开关 / 整数倍缩放 / 野战手册与像素图鉴 |
 
@@ -181,7 +239,7 @@ npm run dev
 npm run typecheck   # 严格模式类型检查，零错误
 npm run build       # 类型检查 + 生产构建到 dist/
 npm run verify      # typecheck + build
-npm test            # 规则回归测试（Node 内置测试运行器，12 组用例）
+npm test            # 规则/过场/号外回归测试（Node 内置测试运行器，29 组用例）
 npm run sim         # 无头平衡模拟（四策略 × 六关正传/四关守城/无尽/每日样例）
 npm run preview     # 预览生产包
 ```
@@ -191,17 +249,25 @@ npm run preview     # 预览生产包
 开发模式直达参数：
 
 ```text
-/?start=coup&auto=1              # 直接开打正传第一关
-/?start=coup&auto=1&stage=5      # 直接打第六关：中央厅最终对峙
+/?start=coup&auto=1              # 直接开打正传第一关（auto=1 只跳过战前过场/兜底对话）
+/?start=coup&auto=1&stage=5      # 直接打第六关；战后/终章过场仍会播放（fast=1 才全部跳过）
+/?start=coup&fast=1              # 跳过战前/战后/终章全部过场
 /?start=defense&auto=1           # 进入二周目守城
 /?start=endless&auto=1           # 进入无尽「景福宫寒夜」
 /?daily=1&auto=1                 # 进入今日挑战
+/?cutscene=pre_stage_6           # 直接播放战前过场，播完后进入对应关卡
+/?cutscene=ending_main           # 播放终章胶片，结束后返回片库（不再误开战斗）
+/?cutscene=demo                  # 调试演示胶片
 ```
 
-DEV 只读调试入口 `window.__seoul1979`：
+调试入口 `window.__seoul1979`：
 
 ```js
 window.__seoul1979.getBattle()
+window.__seoul1979.getScene()          // v0.4：title / cutscene_pre / battle / cutscene_post / upgrade / newspaper
+window.__seoul1979.cutscene('pre_stage_6') // v0.4：直接播放指定过场
+window.__seoul1979.cutsceneSkip()      // v0.4：跳过当前过场（自动验收跳过逻辑）
+window.__seoul1979.cutsceneStep(2)     // v0.4：无头步进当前过场 N 秒（手册/暂停菜单打开时冻结不步进）
 window.__seoul1979.deploy('patton')
 window.__seoul1979.spawnFree('patton')
 window.__seoul1979.lane('lower')
@@ -210,10 +276,25 @@ window.__seoul1979.cast('e', 360)   // 技能支持指定落点 x
 window.__seoul1979.choose('A')
 window.__seoul1979.offers()
 window.__seoul1979.startDaily()
-window.__seoul1979.fastForward(30)
+window.__seoul1979.fastForward(30)     // 复用主循环：消费提示/音效/战痕并触发结算
 ```
 
-v0.3 验收记录：
+v0.4.5 验收记录：
+
+- `npm run verify` 零错误，生产包 JS 约 85 KB gzip + CSS 约 7.7 KB gzip；
+- `npm test` 29 组回归全部通过（规则 16 + 过场/镜头 10 + 号外 3）；
+- `npm run sim`：正传四策略 6/6；守城四策略 4/4 且四关反攻/前哨均非 0（反攻 25 次、拆前哨 16 座）；无尽四策略真实阵亡于 24–59 波（平均波间隔约 7s，寒夜补给显著减少）；每日样例正常输出；
+- 无头 Chromium 走查：`390×844` 已解锁标题 4 按钮无裁切；`1280×720/1366×768/1024×768/1440×900/1920×1080` 战斗页无纵向溢出且 6 单位卡 + 4 技能卡完整可见；过场开手册冻结+回放锁定；`(460,20)` 画布点击不跳过；跳过不记已看、播完记已看、二次「仅首次」自动略过；守城兜底对白遵守「仅首次」；暂停瞄准 toast 保留瞄准；暂停菜单冻结战斗；无尽号外显示第 12 波；每日失败号外显示「挑战失败」且变体单行；无尽独立引导不含干扰车/前哨；终章调试回放返回片库；全流程零控制台错误；
+- 详细实装映射见 `docs/v0.4.5/01-implementation-report.md`。
+
+v0.4 验收记录：
+
+- `npm run verify` 零错误，生产包 JS 约 81 KB gzip + CSS 约 7 KB gzip；
+- `npm test` 20 组回归全部通过（v0.3 原有 13 组 + v0.4 过场 7 组：脚本完整性、推进/补全状态机、任意步骤跳过、相机边界钳制、seenCutscenes 持久化与三档模式、全脚本无人值守完整播放、声纹音高）；
+- 无头 Chromium 走查：标题页三档「剧情演出」、章节卡打字机、公路演员/摇镜、双人电话对峙、字幕、跳过回战斗、首次自动播放写入 `seenCutscenes`、二次进关自动跳过、图鉴胶片回放均无控制台错误；
+- 详细实装映射见 `docs/v0.4/04-implementation-report.md`。
+
+v0.3 验收记录（历史）：
 
 - `npm run verify` 零错误，生产包 JS 约 68 KB gzip + CSS 约 7 KB gzip；
 - `npm test` 12 组规则回归全部通过：后撤、守城固守/干扰车/前哨/压制抢修、坦克掩护、炮击预警半径、切后阵营、三选一与规则型 TIER 2、免费部署上限/急电限时/狂怒提示、敌情与适应 AI、指挥点与 E/R 落点、数据完整性/每日/变体/存档兼容/无尽；
@@ -228,17 +309,21 @@ v0.3 验收记录：
 ├── docs/v0.1/               # 架构、美术圣经、玩法、Schema、路线图
 ├── docs/v0.2/               # 制作人审查、玩法升级、像素文字修复、发版清单
 ├── docs/v0.3/               # v0.3 产品文档、迭代规格书、实装验收报告
-├── tests/gameplay.test.cjs  # v0.3 规则回归测试（node:test）
+├── docs/v0.4/               # v0.4 审查与路线图、过场引擎 TDD、分镜剧本、交互测试任务卡、实装报告
+├── docs/v0.4.5/             # v0.4.5 试玩审查修复方案与实装验收报告
+├── tests/gameplay.test.cjs  # v0.3/v0.4.5 规则回归测试（node:test）
+├── tests/cutscene.test.cjs  # 过场引擎 / 脚本完整性 / 人物聚焦镜头 / 存档 / 自动播放回归
+├── tests/newspaper.test.cjs # v0.4.5 号外结算 payload / 去重 / 按钮显隐回归
 ├── scripts/build-tools.mjs  # 将 sim/测试依赖 TS 编译到 .tools-dist（CommonJS）
 ├── src/
-│   ├── main.ts              # 标题、战役/守城/无尽/每日流程、瞄准、固定步长循环
-│   ├── art/                 # pixelPen / 色板 / 城景 / 战术层 / 招牌烘焙 / 头像 / 精灵（含干扰车） / 街道 / 战痕 / 特效
-│   ├── engine/              # world / combat / director / aiController / saveSystem / fx
-│   ├── data/                # schemas / tuning / units / stages / endless / daily / modifiers / skills / policies / events
+│   ├── main.ts              # 标题、AppScene 状态机、过场播放与输入、战役/守城/无尽/每日流程、固定步长循环
+│   ├── art/                 # pixelPen / 色板 / 城景 / 战术层 / 招牌烘焙 / 头像(眨眼口型) / 精灵 / 街道 / 战痕 / 特效
+│   ├── engine/              # world / combat / director / aiController / saveSystem / fx / cutscene
+│   ├── data/                # schemas / tuning / units / stages / endless / daily / modifiers / skills / policies / events / cutscenes / voice
 │   ├── sim/balanceSim.ts    # 无头平衡模拟入口
-│   ├── render/              # L0–L8 战场渲染管线、瞄准预瞄、高清文本帧与叠加层
-│   ├── audio/               # Web Audio 合成器与四轨动态 BGM
-│   ├── ui/                  # HUD / 车道 / 军心 / 指挥点 / 敌情 / 守城 / 急电 / 对话 / 政策 / 号外 / 图鉴
+│   ├── render/              # L0–L8 战场渲染管线、过场/虚拟相机渲染器、瞄准预瞄、高清文本帧与叠加层
+│   ├── audio/               # Web Audio 合成器、四轨动态 BGM + tension/epilogue 过场轨与锁轨
+│   ├── ui/                  # HUD / 车道 / 军心 / 指挥点 / 敌情 / 守城 / 急电 / 对话 / 政策 / 号外 / 图鉴与胶片回放
 │   └── styles/              # 监视器外壳、CRT、响应式（仅使用设计 token）
 ├── index.html               # 语义化外壳：监视器、报纸、野战手册
 └── vite.config.ts
@@ -275,6 +360,24 @@ v0.3 验收记录：
 - [x] 正传六关（汉江大桥封锁战、中央厅最终对峙）
 - [x] 无尽「景福宫寒夜」、每日挑战与 5 个数据驱动变体、号外复盘/新纪录
 - [x] `npm test` 12 组规则回归 + `npm run sim` 无头平衡模拟
+
+**已发货（v0.4 · 冬夜胶片）**
+
+- [x] 2x 倍速急电读秒 Bug 修复（按真实时间扣除）
+- [x] 独立 DOM-free 过场引擎 `CutscenePlayer` + Zoom-Clamped 虚拟相机 + `main.ts` `AppScene` 状态机
+- [x] 章节卡 / 公路默片 / 双人红蓝电话对峙三大镜头语言 + 正传六关战前、第一关战后、终章破晓、二周目开篇 9 段胶片 + demo
+- [x] 立绘眨眼口型、角色声纹与电话/挂断/打字机/快门/警笛音效；tension/epilogue 过场 BGM 与五层动态编曲升级
+- [x] `Space/Enter/点击` 推进、`Esc`/按钮 0.18s 跳过、`seenCutscenes` + 三档剧情模式、图鉴胶片回放、调试入口与 `tests/cutscene.test.cjs`
+
+**已发货（v0.4.5 · 全方位修复）**
+
+- [x] 无尽/每日号外数据修复、变体去重、失败文案统一与 `tests/newspaper.test.cjs`
+- [x] 手册/暂停菜单冻结守卫、安全过场替换、胶片回放锁、暂停菜单（继续/重开/返回片库）
+- [x] 过场 `focusActors` 人物聚焦跟拍镜头、时间线/演员朝向修正、非文本步骤快进与触屏提示
+- [x] 车道方向、暂停瞄准、过场跳过热区、窄屏标题与常见笔记本视口响应式修复
+- [x] 无尽独立引导、守城干扰车/前哨可玩性与模拟验证、无尽 1200s 终局与成长曲线、寒夜补给统一
+- [x] 图鉴随关卡落盘、守城兜底对白 seen 化与 BGM、toast 队列、按钮原因反馈、抢修费用、急电 aria-live
+- [x] `tacticalTip` 局内提示、`auto=1`/`fast=1` 调试参数拆分、`fastForward` 主循环化、文档与 29 组测试
 
 **画饼区（欢迎一起摊）**
 
