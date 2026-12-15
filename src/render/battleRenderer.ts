@@ -22,7 +22,13 @@ import {
   pixelPen
 } from '../art';
 import type { DecalOp, GameState } from '../engine/types';
-import { hasTankScreen, inCover, tankScreenRange } from '../engine/combat';
+import {
+  fortifyHoldX,
+  hasFortifyFieldCover,
+  hasTankScreen,
+  inCover,
+  tankScreenRange
+} from '../engine/combat';
 
 export interface BattleRenderOptions {
   /** 标题页只渲染城景与氛围 */
@@ -30,6 +36,8 @@ export interface BattleRenderOptions {
   selectedReel: number;
   motionQuiet: boolean;
   decals: DecalLayer;
+  /** v0.3：E/R 技能瞄准落点（只读渲染提示，不修改引擎状态） */
+  aim?: { skill: 'e' | 'r'; x: number } | null;
 }
 
 export function applyDecalOps(decals: DecalLayer, ops: DecalOp[], paletteIndex: number): void {
@@ -99,8 +107,12 @@ export function renderBattle(
     retreating: u.retreating,
     flankMarkTimer: u.flankMarkTimer,
     screened: hasTankScreen(state, u),
-    covered: inCover(state, u)
+    covered: inCover(state, u) || hasFortifyFieldCover(state, u)
   }));
+  const jammerUnit =
+    state.counterWindow?.jammerUid != null
+      ? state.units.find((u) => u.uid === state.counterWindow?.jammerUid && u.hp > 0) ?? null
+      : null;
   const tacticalState = {
     tick: state.tick,
     stance: state.stance,
@@ -122,7 +134,19 @@ export function renderBattle(
     deployLane: state.deployLane,
     lanePulse: state.lanePulse,
     screenRange: tankScreenRange(state),
-    tankScreenFlash: state.tutorialTankFlash
+    tankScreenFlash: state.tutorialTankFlash,
+    fortifyLineX: fortifyHoldX(state),
+    waveIntel: state.waveIntel
+      ? {
+          lane: state.waveIntel.lane,
+          timer: state.waveIntel.timer,
+          maxTimer: state.waveIntel.maxTimer,
+          adaptive: state.waveIntel.adaptive
+        }
+      : null,
+    jammer: jammerUnit
+      ? { x: jammerUnit.x, y: jammerUnit.y, hp: jammerUnit.hp, maxHp: jammerUnit.maxHp }
+      : null
   };
 
   // L2/L3 战术可读性地面层
@@ -185,8 +209,14 @@ export function renderBattle(
         tick
       );
       if (u.parachuting) return;
-      const bw = u.isJang ? 34 : u.isBoss ? 24 : u.isTank ? 22 : 12;
-      const clearance = u.isJang ? 40 : u.spriteKey === 'hero_jeep' || u.isBoss ? 29 : 24;
+      const bw = u.isJang ? 34 : u.isBoss ? 24 : u.isTank ? 22 : u.isJammer ? 28 : 12;
+      const clearance = u.isJang
+        ? 40
+        : u.spriteKey === 'hero_jeep' || u.isBoss
+          ? 29
+          : u.isJammer
+            ? 29
+            : 24;
       const by = u.y - clearance;
       pen.rect(u.x - bw / 2, by, bw, 3, '#26323c');
       pen.rect(
@@ -200,6 +230,29 @@ export function renderBattle(
 
   // L4 单位状态：掩体盾徽、步坦连接点、后撤箭头、切后准星
   drawUnitTactics(ctx, paletteIndex, tacticalState);
+
+  // v0.3：E/R 技能瞄准预瞄（只读）
+  if (options.aim) {
+    const rawX = Math.max(40, Math.min(540 - 40, options.aim.x));
+    const color = options.aim.skill === 'e' ? '#ffd891' : '#f0c989';
+    const blink = Math.floor(state.tick / 6) % 2 === 0;
+    if (options.aim.skill === 'e') {
+      pen.rect(rawX - 24, 0, 48, 222, `${color}14`);
+      pen.rect(rawX - 24, 0, 1, 222, `${color}44`);
+      pen.rect(rawX + 23, 0, 1, 222, `${color}44`);
+      pen.pixelEllipse(rawX, 206, 48, 11, `${color}aa`, true);
+      pen.crosshair(rawX, 206, color, blink);
+    } else {
+      const center = Math.max(136, Math.min(540 - 136, rawX));
+      const span = 200;
+      pen.rect(center - span / 2, 221, span, 1, `${color}88`);
+      for (let x = center - span / 2; x <= center + span / 2; x += 40) {
+        pen.rect(x, 218, 1, 4, `${color}cc`);
+        pen.pixelEllipse(x, 206, 38, 11, `${color}77`, true);
+      }
+      pen.crosshair(center, 206, color, blink);
+    }
+  }
 
   // L5 炮弹、弹壳、粒子、纸片、飘字
   for (const projectile of state.projectiles) pen.rect(projectile.x, projectile.y, 3, 3, '#ffd191');

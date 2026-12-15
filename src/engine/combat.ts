@@ -52,21 +52,42 @@ export function tankScreenRange(state: GameState): number {
   return TACTICAL_TUNING.tankScreenBasePx + state.bonus.tankScreenRange;
 }
 
+/** v0.3：守城固守线贴近路障（barricade.x - 6），保证守军射程能覆盖攻障敌军；正传仍为 183.6 */
+export function fortifyHoldX(state: GameState): number {
+  if (state.stage.mode === 'defend' && state.stage.barricade) {
+    return state.stage.barricade.x - 6;
+  }
+  return TACTICAL_TUNING.fortifyLineX;
+}
+
 export function inCover(state: GameState, u: Unit): boolean {
   if (u.lane !== 'upper') return false;
   return state.stage.coverZones.some((z) => u.x >= z.x && u.x <= z.x + z.w);
 }
 
+/** v0.3：坦克掩护只看前后 x 距离，不再依赖随机 y；同一函数供战斗、协同与渲染共用 */
+export function tankScreensUnit(tank: Unit, other: Unit, range: number): boolean {
+  if (tank === other || !tank.isTank || tank.hp <= 0) return false;
+  if (other.isTank || other.team !== tank.team || other.hp <= 0) return false;
+  const gap = Math.abs(tank.x - other.x);
+  if (gap <= 0 || gap > range) return false;
+  return tank.team === 'player' ? tank.x > other.x : tank.x < other.x;
+}
+
 export function hasTankScreen(state: GameState, u: Unit): boolean {
   if (u.isTank) return false;
   const range = tankScreenRange(state);
-  return state.units.some((o) => {
-    if (o.team !== u.team || !o.isTank || o.hp <= 0 || o === u) return false;
-    if (Math.abs(o.y - u.y) > 6) return false;
-    const gap = Math.abs(o.x - u.x);
-    if (gap <= 0 || gap > range) return false;
-    return u.team === 'player' ? o.x > u.x : o.x < u.x;
-  });
+  return state.units.some((o) => tankScreensUnit(o, u, range));
+}
+
+/** v0.3：装甲 T2「步坦铁幕」——固守时固守线及后方友军视为处于掩体 */
+export function hasFortifyFieldCover(state: GameState, u: Unit): boolean {
+  return (
+    u.team === 'player' &&
+    state.stance === 'fortify' &&
+    state.bonus.fortifyFieldCover &&
+    u.x <= fortifyHoldX(state) + 4
+  );
 }
 
 /** 软克制 + 掩体 + 盾阵 + 姿态 + 坦克掩护 + 切后排的综合伤害上下文 */
@@ -94,7 +115,17 @@ export function damageContext(
     mult *= COVER_DAMAGE_MULT;
     covered = true;
   }
-  if (mortar && inCover(state, target)) ignoredCover = true;
+  if (
+    !mortar &&
+    !ignoreCover &&
+    !covered &&
+    target.team === 'player' &&
+    hasFortifyFieldCover(state, target)
+  ) {
+    mult *= COVER_DAMAGE_MULT;
+    covered = true;
+  }
+  if (mortar && (inCover(state, target) || hasFortifyFieldCover(state, target))) ignoredCover = true;
   if (target.team === 'player' && state.stance === 'fortify') {
     mult *= Math.max(0.5, FORTIFY_DAMAGE_MULT - state.bonus.fortifyDamageBonus);
     fortified = true;
@@ -104,6 +135,7 @@ export function damageContext(
     tankScreen = true;
   }
   if (
+    attacker.team === 'player' &&
     attacker.lane === 'lower' &&
     (target.role === 'artillery' || target.role === 'command') &&
     state.bonus.flankDmgMult > 1
@@ -198,7 +230,7 @@ function attackSpeed(state: GameState, u: Unit): number {
       mult *= MORALE_TUNING.crisisPenaltyAtkMult;
     }
   } else {
-    mult *= state.enemyAttackMult;
+    mult *= state.enemyAttackMult * state.mods.enemyAttackMult;
     if (state.counterWindow?.active) mult *= DEFENSE_TUNING.windowEnemyAttackMult;
   }
   // 搜查官压制：被减速的目标攻速同样下降
@@ -331,6 +363,7 @@ function fire(
 
   if (barricadeTarget && !barricadeTarget.broken) {
     barricadeTarget.hp = Math.max(0, barricadeTarget.hp - dmg);
+    barricadeTarget.lastHitTimer = DEFENSE_TUNING.repairUnderFireSeconds;
     addBlockSparks(state, barricadeTargetX(state), 198);
     if (Math.random() < 0.3) addFloatText(state, barricadeTargetX(state), 190, `-${dmg}`, '#d69789');
     if (barricadeTarget.hp <= 0) {
@@ -395,7 +428,7 @@ function moveUnit(state: GameState, u: Unit, dt: number): void {
   u.retreating = false;
 
   let move = true;
-  if (u.team === 'player' && state.stance === 'fortify' && u.x >= FLANK_HOLD_LINE) move = false;
+  if (u.team === 'player' && state.stance === 'fortify' && u.x >= fortifyHoldX(state)) move = false;
   if (!move) return;
 
   let speedMult = u.slowTimer > 0 ? 0.55 : 1;
@@ -427,7 +460,7 @@ function moveUnit(state: GameState, u: Unit, dt: number): void {
 function updateSynergy(state: GameState, dt: number): void {
   for (const u of state.units) {
     if (u.hp <= 0 || u.parachuting) continue;
-    if (u.team !== 'player' || u.isTank || u.role === 'artillery') {
+    if (u.team !== 'player' || u.isTank || u.role === 'artillery' || u.retreating) {
       u.screenTime = 0;
       continue;
     }
@@ -442,10 +475,7 @@ function updateSynergy(state: GameState, dt: number): void {
         u.team === 'player' &&
         !u.isTank &&
         u.role !== 'artillery' &&
-        u.hp > 0 &&
-        u.x < tank.x &&
-        tank.x - u.x <= range &&
-        Math.abs(tank.y - u.y) <= 6
+        tankScreensUnit(tank, u, range)
     );
     if (!screened) continue;
     const regen = (SYNERGY_TUNING.tankRegenPerSecond + state.bonus.tankRegen) * dt;
@@ -492,15 +522,32 @@ export function updateCombat(state: GameState, dt: number): void {
       addFloatText(state, u.x, u.y - 30, '红温暴走！', '#d69789');
     }
 
+    // v0.3：后撤姿态下重伤单位/英雄优先脱离交火；抵达基地后可回血并自卫射击
+    const wantsRetreat =
+      u.team === 'player' && state.stance === 'retreat' && (u.hp < u.maxHp * 0.55 || u.isHero);
+    if (wantsRetreat) {
+      moveUnit(state, u, step);
+      if (u.x <= PLAYER_BASE_X + 18) {
+        const range = effectiveRange(state, u);
+        const target = pickTarget(state, u, range);
+        if (target && u.fireTimer <= 0) {
+          u.fireTimer = u.fireRate / Math.max(0.3, attackSpeed(state, u));
+          fire(state, u, target, null);
+        }
+      }
+      continue;
+    }
+
     const range = effectiveRange(state, u);
     const target = pickTarget(state, u, range);
     const enemyBaseX = u.team === 'player' ? ENEMY_BASE_X : PLAYER_BASE_X;
     const baseInRange = Math.abs(enemyBaseX - u.x) <= range;
+    // v0.3：攻障敌军需逼近到路障附近（不再在最大射程外提前停步），让守军固守线可以还击
     const barricade =
       u.team === 'enemy' &&
       state.barricade &&
       !state.barricade.broken &&
-      Math.abs(u.x - barricadeTargetX(state)) <= range + 18
+      Math.abs(u.x - barricadeTargetX(state)) <= Math.max(24, u.range * 0.8)
         ? state.barricade
         : null;
 

@@ -12,14 +12,23 @@ import {
 } from './art';
 import { SoundSynth } from './audio/synth';
 import { MusicSequencer } from './audio/sequencer';
-import type { BonusState, CampaignMode, DeployLane, PolicyDef, SkillId } from './data/schemas';
+import type { BonusState, CampaignMode, DeployLane, PolicyDef, SkillId, StageDef } from './data/schemas';
 import { COUP_ROSTER, DEFENSE_ROSTER, CODEX_PORTRAITS, type Roster } from './data/units';
 import { COUP_STAGES, DEFENSE_STAGES } from './data/stages';
+import { ENDLESS_STAGE } from './data/endless';
+import { dailyDateKey, getDailyChallenge, type DailyChallenge } from './data/daily';
+import { modifierNames } from './data/modifiers';
 import { applyPolicy, createBonusState, nextPolicyOffers } from './data/policies';
 import { Battle, surviveRemaining } from './engine/world';
 import {
+  computeDailyRank,
   computeRank,
+  dailyCriteriaText,
   loadSave,
+  rankCriteriaText,
+  rankWeight,
+  recordDailyResult,
+  recordEndlessResult,
   recordStageClear,
   recordStageProgress,
   type RankId,
@@ -51,9 +60,12 @@ const synth = new SoundSynth();
 const music = new MusicSequencer(synth);
 const save: SaveData = loadSave();
 
+type RunKind = 'campaign' | 'endless' | 'daily';
+
 let battle: Battle | null = null;
 let roster: Roster = COUP_ROSTER;
 let mode: CampaignMode = 'coup';
+let runKind: RunKind = 'campaign';
 let stageIndex = 0;
 let bonus: BonusState = createBonusState();
 let totalTime = 0;
@@ -67,6 +79,14 @@ let frameCount = 0;
 let accumulator = 0;
 let lastTimestamp = 0;
 let runPortraits = new Set<PortraitId>();
+let dailyInfo: DailyChallenge | null = null;
+let endlessPolicyOpen = false;
+let aimingSkill: 'e' | 'r' | null = null;
+let aimX = 360;
+
+function fmtTime(sec: number): string {
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+}
 
 function stagesFor(currentMode: CampaignMode) {
   return currentMode === 'coup' ? COUP_STAGES : DEFENSE_STAGES;
@@ -83,6 +103,10 @@ const hud = new HudBridge({
   onCast: (skillId: SkillId) => {
     const current = battle;
     if (!current) return;
+    if (skillId === 'e' || skillId === 'r') {
+      handleTargetedSkillKey(skillId);
+      return;
+    }
     current.castSkill(skillId);
     hud.update(current);
     drainBattleQueues(current);
@@ -114,16 +138,123 @@ const telegram = new TelegramModal((choice) => {
 });
 const upgrades = new UpgradeModal((policy: PolicyDef) => {
   applyPolicy(bonus, policy);
+  if (endlessPolicyOpen) {
+    endlessPolicyOpen = false;
+    if (battle?.state.endless) {
+      battle.state.endless.policyPromptPending = false;
+      battle.state.paused = false;
+    }
+    hud.update(battle);
+    return;
+  }
   startStage(stageIndex + 1);
 });
 const newspaper = new NewspaperView({
-  onRetry: () => startStage(stageIndex),
-  onRestart: () => startRun(mode),
+  onRetry: () => {
+    if (runKind === 'daily') startDaily();
+    else if (runKind === 'endless') startRun('endless');
+    else startStage(stageIndex);
+  },
+  onRestart: () => {
+    if (runKind === 'daily') returnToTitle();
+    else if (runKind === 'endless') startRun('endless');
+    else startRun(mode);
+  },
   onTitle: () => returnToTitle()
 });
 
+/* ------------------------------------------------------------------ */
+/* 瞄准（E / R）                                                       */
+/* ------------------------------------------------------------------ */
+
+function aimHintText(skill: 'e' | 'r'): string {
+  if (skill === 'e') {
+    return '西冰库传票：移动鼠标选择落点，点击公路确认 · Esc / 再按 E 取消';
+  }
+  return '炮火覆盖：移动鼠标选择中心落点，点击公路确认 · Esc / 再按 R 取消';
+}
+
+function updateAimUi(): void {
+  const hint = document.getElementById('aimHint');
+  if (hint) {
+    if (aimingSkill) {
+      hint.textContent = aimHintText(aimingSkill);
+      hint.classList.remove('hidden');
+    } else {
+      hint.classList.add('hidden');
+    }
+  }
+  hud.setAiming(aimingSkill);
+}
+
+function cancelAim(): void {
+  aimingSkill = null;
+  updateAimUi();
+}
+
+function defaultAimX(skill: 'e' | 'r', current: Battle): number {
+  if (skill === 'r') {
+    let frontline = 40;
+    for (const u of current.state.units) {
+      if (u.team === 'player' && u.hp > 0 && !u.parachuting) frontline = Math.max(frontline, u.x);
+    }
+    return Math.max(136, Math.min(404, frontline + (current.state.stage.mode === 'defend' ? 60 : 70)));
+  }
+  let bestX = 360;
+  let bestScore = -Infinity;
+  for (const u of current.state.units) {
+    if (u.team !== 'enemy' || u.hp <= 0) continue;
+    const score = u.maxHp * 0.5 + (540 - u.x) * 0.6;
+    if (score > bestScore) {
+      bestScore = score;
+      bestX = u.x;
+    }
+  }
+  return Math.max(40, Math.min(500, bestX));
+}
+
+function handleTargetedSkillKey(skill: 'e' | 'r'): void {
+  const current = battle;
+  if (!current) return;
+  if (aimingSkill === skill) {
+    cancelAim();
+    return;
+  }
+  const check = current.canCastSkill(skill);
+  if (!check.ok) {
+    if (check.reason === 'command') {
+      current.castSkill(skill);
+      drainBattleQueues(current);
+    } else if (check.reason === 'cooldown') {
+      hud.toast('技能尚在冷却中。');
+    }
+    return;
+  }
+  aimingSkill = skill;
+  aimX = defaultAimX(skill, current);
+  updateAimUi();
+}
+
+function confirmAimCast(): void {
+  const current = battle;
+  const skill = aimingSkill;
+  if (!current || !skill) return;
+  const x = Math.max(40, Math.min(500, aimX));
+  aimingSkill = null;
+  updateAimUi();
+  current.castSkill(skill, x);
+  hud.update(current);
+  drainBattleQueues(current);
+}
+
+/* ------------------------------------------------------------------ */
+/* 标题 / 流程                                                         */
+/* ------------------------------------------------------------------ */
+
 function returnToTitle(): void {
   battle = null;
+  cancelAim();
+  endlessPolicyOpen = false;
   dialogue.close();
   upgrades.close();
   newspaper.hide();
@@ -162,27 +293,30 @@ function drainBattleQueues(current: Battle): void {
 function refreshTitleSave(): void {
   const line = document.getElementById('titleSaveLine');
   if (line) {
+    const cleared = new Set(save.clearedStages).size;
     const best = save.bestRank['coup:final'] ?? save.bestRank['defense:final'];
-    line.textContent =
-      save.clearedStages.length > 0
-        ? `档案：已通关 ${new Set(save.clearedStages).size} 关${best ? ` · 最高评级 ${best}` : ''}`
-        : '尚未建立战役档案';
+    const parts: string[] = [];
+    if (cleared > 0) parts.push(`已攻克 ${cleared} 关`);
+    if (best) parts.push(`最高评级 ${best}`);
+    if (save.endlessBest) parts.push(`寒夜最佳 第 ${save.endlessBest.wave} 波`);
+    const today = save.dailyBest[dailyDateKey(new Date())];
+    if (today) parts.push(`今日挑战 ${today.rank.charAt(0)}`);
+    line.textContent = parts.length > 0 ? `档案：${parts.join(' · ')}` : '尚未建立战役档案';
   }
   const hint = document.getElementById('reverseUnlockHint');
   if (hint) hint.classList.toggle('hidden', save.reverseUnlocked);
   const reverseBtn = document.getElementById('reverseModeBtn');
   if (reverseBtn) reverseBtn.classList.toggle('hidden', !save.reverseUnlocked);
+  const endlessBtn = document.getElementById('endlessBtn');
+  if (endlessBtn) endlessBtn.classList.toggle('hidden', !save.reverseUnlocked);
+  const dailyBtn = document.getElementById('dailyBtn');
+  if (dailyBtn) {
+    const today = save.dailyBest[dailyDateKey(new Date())];
+    dailyBtn.innerHTML = `每日挑战${today ? ` · 今日最佳 ${today.rank.charAt(0)}` : ''} <span aria-hidden="true">▶</span>`;
+  }
 }
 
-function startRun(nextMode: CampaignMode): void {
-  mode = nextMode;
-  roster = mode === 'coup' ? COUP_ROSTER : DEFENSE_ROSTER;
-  bonus = createBonusState();
-  totalTime = 0;
-  totalLosses = 0;
-  totalKills = 0;
-  runPortraits = new Set<PortraitId>();
-  hud.mount(roster);
+function beginPresentation(): void {
   document.body.classList.remove('at-title');
   document.getElementById('titleModal')?.classList.add('hidden');
   upgrades.close();
@@ -190,25 +324,44 @@ function startRun(nextMode: CampaignMode): void {
   scaler.refresh();
   textOverlay.resize();
   synth.unlock();
-  hud.setMonitor(
-    mode === 'coup' ? '战场监视器' : '首都守备监视器',
-    mode === 'coup' ? 'FIELD MONITOR　/　CH 05' : 'DEFENSE MONITOR　/　CH 12'
-  );
-  startStage(0);
+  hud.mount(roster);
+  cancelAim();
+  endlessPolicyOpen = false;
+  resolved = false;
 }
 
-function startStage(index: number): void {
-  const stages = stagesFor(mode);
-  if (index < 0 || index >= stages.length) return;
-  stageIndex = index;
-  const stage = stages[index];
+function startRun(nextMode: 'coup' | 'defense' | 'endless'): void {
+  runKind = nextMode === 'endless' ? 'endless' : 'campaign';
+  mode = nextMode === 'defense' ? 'defense' : 'coup';
+  roster = mode === 'coup' ? COUP_ROSTER : DEFENSE_ROSTER;
+  bonus = createBonusState();
+  totalTime = 0;
+  totalLosses = 0;
+  totalKills = 0;
+  runPortraits = new Set<PortraitId>();
+  dailyInfo = null;
+  beginPresentation();
+  hud.setMonitor(
+    nextMode === 'defense' ? '首都守备监视器' : nextMode === 'endless' ? '寒夜无尽监视器' : '战场监视器',
+    nextMode === 'defense'
+      ? 'DEFENSE MONITOR　/　CH 12'
+      : nextMode === 'endless'
+        ? 'ENDLESS MONITOR　/　CH 24'
+        : 'FIELD MONITOR　/　CH 05'
+  );
+  if (nextMode === 'endless') startEndless();
+  else startStage(0);
+}
+
+function beginBattle(stage: StageDef, index: number, showTutorial: boolean, showDefenseTutorial: boolean): void {
   selectedReel = stage.paletteIndex;
   resolved = false;
+  endlessPolicyOpen = false;
+  cancelAim();
   decals.clear();
   decalFadeTimer = 0;
   for (const line of stage.introDialogue) runPortraits.add(line.portrait);
   runPortraits.add(stage.bossPortrait);
-
   battle = new Battle({
     stage,
     stageIndex: index,
@@ -218,7 +371,8 @@ function startStage(index: number): void {
     totalTime,
     totalLosses,
     totalKills,
-    showTutorial: mode === 'coup' && index === 0 && !save.tutorialSeen
+    showTutorial,
+    showDefenseTutorial
   });
   hud.setStage(stage);
   hud.update(battle);
@@ -227,6 +381,42 @@ function startStage(index: number): void {
   dialogue.open(stage.introDialogue, () => {
     battle?.begin();
   });
+}
+
+function startStage(index: number): void {
+  const stages = stagesFor(mode);
+  if (index < 0 || index >= stages.length) return;
+  stageIndex = index;
+  const stage = stages[index];
+  beginBattle(
+    stage,
+    index,
+    runKind === 'campaign' && mode === 'coup' && index === 0 && !save.tutorialSeen,
+    runKind === 'campaign' && mode === 'defense' && index === 0 && !save.defenseTutorialSeen
+  );
+}
+
+function startEndless(): void {
+  runKind = 'endless';
+  mode = 'coup';
+  stageIndex = 0;
+  beginBattle(ENDLESS_STAGE, 0, false, !save.defenseTutorialSeen);
+}
+
+function startDaily(): void {
+  runKind = 'daily';
+  mode = 'coup';
+  roster = COUP_ROSTER;
+  bonus = createBonusState();
+  totalTime = 0;
+  totalLosses = 0;
+  totalKills = 0;
+  runPortraits = new Set<PortraitId>();
+  dailyInfo = getDailyChallenge(dailyDateKey(new Date()));
+  stageIndex = 0;
+  beginPresentation();
+  hud.setMonitor('每日挑战监视器', 'DAILY CHALLENGE　/　CH 79');
+  beginBattle(dailyInfo.stage, 0, false, false);
 }
 
 function captureStageTotals(): void {
@@ -239,33 +429,136 @@ function captureStageTotals(): void {
 function finishRun(won: boolean): void {
   if (!battle) return;
   const state = battle.state;
-  const displayTime = won ? state.time : state.time;
+  music.setActive(false);
+
+  if (runKind === 'endless') {
+    const wave = state.endless?.wave ?? 0;
+    const result = recordEndlessResult(save, {
+      wave,
+      timeSec: state.time,
+      kills: state.stats.totalKills
+    });
+    Object.assign(save, result.save);
+    const mutatorIds = state.endless?.appliedMutators ?? [];
+    newspaper.show({
+      won: false,
+      mode: 'endless',
+      timeSec: state.time,
+      kills: state.stats.totalKills,
+      losses: state.stats.totalLosses,
+      rank: null,
+      sceneIndex: state.stage.paletteIndex,
+      reverseJustUnlocked: false,
+      performanceNotes: [
+        `坚守波数：第 ${wave} 波`,
+        `历史最佳：第 ${result.best.wave} 波 · ${fmtTime(result.best.timeSec)} · 歼敌 ${result.best.kills}`,
+        mutatorIds.length > 0 ? `经历寒夜变体：${modifierNames(mutatorIds).join(' / ')}` : '尚未触发寒夜变体'
+      ],
+      bestNote: result.newRecord ? '★ 新纪录：寒夜最佳波数已刷新！' : undefined
+    });
+    refreshTitleSave();
+    return;
+  }
+
+  if (runKind === 'daily' && dailyInfo) {
+    const rank: RankId = won ? computeDailyRank(state.time, state.stats.totalLosses) : 'C';
+    let newRecord = false;
+    let bestRank: string | null = save.dailyBest[dailyInfo.dateKey]?.rank ?? null;
+    if (won) {
+      const recorded = recordDailyResult(save, dailyInfo.dateKey, {
+        rank,
+        timeSec: state.time,
+        kills: state.stats.totalKills
+      });
+      Object.assign(save, recorded.save);
+      newRecord = recorded.newRecord;
+      bestRank = recorded.best.rank;
+    }
+    const best = save.dailyBest[dailyInfo.dateKey];
+    newspaper.show({
+      won,
+      mode: 'daily',
+      timeSec: state.time,
+      kills: state.stats.totalKills,
+      losses: state.stats.totalLosses,
+      rank,
+      sceneIndex: state.stage.paletteIndex,
+      reverseJustUnlocked: false,
+      rankCriteria: dailyCriteriaText(),
+      modifiers: modifierNames(dailyInfo.modifierIds),
+      performanceNotes: [
+        won
+          ? `本局耗时 ${fmtTime(state.time)} · 战损 ${state.stats.totalLosses} · 歼敌 ${state.stats.totalKills}`
+          : '挑战失败，今日最佳记录未被覆盖',
+        `生效变体：${modifierNames(dailyInfo.modifierIds).join(' / ')}`
+      ],
+      bestNote: best
+        ? `今日最佳：${best.rank} · ${fmtTime(best.timeSec)}${newRecord ? '（新纪录）' : ''}`
+        : '今日尚无通关记录',
+      daily: { dateKey: dailyInfo.dateKey, bestRank, newRecord }
+    });
+    refreshTitleSave();
+    return;
+  }
+
+  // 正传 / 二周目
+  const displayTime = state.time;
   const runTime = won ? state.time : state.time - state.stageTime;
   const rank: RankId = won ? computeRank(mode, state.time, state.stats.totalLosses) : 'C';
   const wasUnlocked = save.reverseUnlocked;
+  const finalKey = `${mode}:final`;
+  const timeKey = `${mode}:time`;
+  const prevBestRank = save.bestRank[finalKey];
+  const prevBestTime = save.bestTime[timeKey];
   if (won) {
     if (mode === 'coup' && stageIndex === stagesFor(mode).length - 1) runPortraits.add('jang_rage');
     totalTime = state.time;
     totalLosses = state.stats.totalLosses;
     totalKills = state.stats.totalKills;
-    const next = recordStageClear(save, {
-      mode,
-      stageId: state.stage.id,
-      stageIndex,
-      rank,
-      timeSec: state.time,
-      kills: totalKills,
-      losses: totalLosses,
-      portraits: [...runPortraits]
-    });
-    Object.assign(save, next);
+    if (stageIndex === stagesFor(mode).length - 1) {
+      const next = recordStageClear(save, {
+        mode,
+        stageId: state.stage.id,
+        stageIndex,
+        rank,
+        timeSec: state.time,
+        kills: totalKills,
+        losses: totalLosses,
+        portraits: [...runPortraits]
+      });
+      Object.assign(save, next);
+    }
   } else {
     totalTime = runTime;
     totalLosses = state.stats.totalLosses - state.stats.playerLosses;
     totalKills = state.stats.totalKills - state.stats.enemyKills;
   }
   const justUnlocked = !wasUnlocked && save.reverseUnlocked;
-  music.setActive(false);
+  const isFinal = stageIndex === stagesFor(mode).length - 1;
+  const newTimeRecord =
+    won && isFinal && (prevBestTime === undefined || state.time < prevBestTime);
+  const newRankRecord =
+    won &&
+    isFinal &&
+    (!prevBestRank || rankWeight(rank) > rankWeight(prevBestRank));
+  const bestAfter = save.bestTime[timeKey];
+  const notes: string[] = [];
+  if (won) {
+    notes.push(`累计耗时 ${fmtTime(state.time)} · 累计战损 ${totalLosses} · 累计歼敌 ${totalKills}`);
+  } else {
+    notes.push(`本关耗时 ${fmtTime(state.stageTime)} · 本局战损 ${state.stats.playerLosses} · 歼敌 ${state.stats.enemyKills}`);
+  }
+  if (state.stats.counterAttacks > 0) {
+    notes.push(`反攻窗口击毁干扰车 ${state.stats.counterAttacks} 次`);
+  }
+  if (state.stats.outpostsDestroyed > 0) {
+    notes.push(`摧毁敌方前进指挥所 ${state.stats.outpostsDestroyed} 次`);
+  }
+  const bestParts: string[] = [];
+  if (newTimeRecord) bestParts.push('★ 新纪录：战役最快耗时');
+  if (newRankRecord) bestParts.push('★ 新纪录：最高评级');
+  if (bestAfter !== undefined) bestParts.push(`历史最快耗时 ${fmtTime(bestAfter)}`);
+  if (save.bestRank[finalKey]) bestParts.push(`历史最高 ${save.bestRank[finalKey]}`);
   newspaper.show({
     won,
     mode,
@@ -275,7 +568,11 @@ function finishRun(won: boolean): void {
     rank,
     sceneIndex: state.stage.paletteIndex,
     reverseJustUnlocked: justUnlocked,
-    counterAttacks: state.stats.counterAttacks
+    counterAttacks: state.stats.counterAttacks,
+    outpostsDestroyed: state.stats.outpostsDestroyed,
+    rankCriteria: rankCriteriaText(mode),
+    performanceNotes: notes,
+    bestNote: bestParts.length > 0 ? bestParts.join(' · ') : undefined
   });
   refreshTitleSave();
 }
@@ -286,10 +583,16 @@ function handleOutcome(): void {
   if (phase === 'victory') {
     resolved = true;
     captureStageTotals();
-    if (stageIndex < stagesFor(mode).length - 1) {
-      if (battle) Object.assign(save, recordStageProgress(save, battle.state.stage.id));
+    if (runKind === 'daily') {
+      finishRun(true);
+      return;
+    }
+    if (runKind === 'campaign' && stageIndex < stagesFor(mode).length - 1) {
+      Object.assign(save, recordStageProgress(save, battle.state.stage.id));
       upgrades.open(nextPolicyOffers(bonus));
-    } else finishRun(true);
+    } else {
+      finishRun(true);
+    }
   } else if (phase === 'defeat') {
     resolved = true;
     finishRun(false);
@@ -338,6 +641,10 @@ function wirePresentation(): void {
   document.getElementById('reverseModeBtn')?.addEventListener('click', () => {
     if (save.reverseUnlocked) startRun('defense');
   });
+  document.getElementById('endlessBtn')?.addEventListener('click', () => {
+    if (save.reverseUnlocked) startRun('endless');
+  });
+  document.getElementById('dailyBtn')?.addEventListener('click', () => startDaily());
 
   const manual = document.getElementById('manual') as HTMLDialogElement | null;
   document.getElementById('manualBtn')?.addEventListener('click', () => {
@@ -389,9 +696,24 @@ function wirePresentation(): void {
     hud.update(battle);
   });
 
+  const canvasX = (event: MouseEvent): number => {
+    const rect = canvas.getBoundingClientRect();
+    return Math.max(0, Math.min(540, ((event.clientX - rect.left) / Math.max(1, rect.width)) * 540));
+  };
+
+  canvas.addEventListener('pointermove', (event) => {
+    if (!aimingSkill) return;
+    aimX = Math.max(40, Math.min(500, canvasX(event)));
+  });
+
   canvas.addEventListener('click', (event) => {
     const current = battle;
     if (!current) return;
+    if (aimingSkill) {
+      aimX = Math.max(40, Math.min(500, canvasX(event)));
+      confirmAimCast();
+      return;
+    }
     const rect = canvas.getBoundingClientRect();
     const y = ((event.clientY - rect.top) / Math.max(1, rect.height)) * 230;
     if (y < 188 || y > 222) return;
@@ -411,6 +733,13 @@ function wirePresentation(): void {
     const current = battle;
     if (!current) return;
 
+    if (event.key === 'Escape') {
+      if (aimingSkill) {
+        event.preventDefault();
+        cancelAim();
+      }
+      return;
+    }
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
       current.cycleDeployLane(event.key === 'ArrowUp' ? -1 : 1);
@@ -460,7 +789,12 @@ function wirePresentation(): void {
       drainBattleQueues(current);
       return;
     }
-    if (key === 'q' || key === 'w' || key === 'e' || key === 'r') {
+    if (key === 'e' || key === 'r') {
+      event.preventDefault();
+      handleTargetedSkillKey(key);
+      return;
+    }
+    if (key === 'q' || key === 'w') {
       current.castSkill(key);
       hud.update(current);
       drainBattleQueues(current);
@@ -509,6 +843,34 @@ function frame(timestamp: number): void {
     }
     drainBattleQueues(battle);
     handleOutcome();
+    // v0.3：无尽模式每 3 波弹出政策三选一（暂停战斗）
+    if (
+      runKind === 'endless' &&
+      battle &&
+      !resolved &&
+      battle.state.phase === 'battle' &&
+      battle.state.endless?.policyPromptPending &&
+      !endlessPolicyOpen
+    ) {
+      const offers = nextPolicyOffers(bonus);
+      if (offers.length === 0) {
+        // 政策卡池已满：转为寒夜补给（每 3 波一次）
+        const st = battle.state;
+        st.playerBase.hp = Math.min(
+          st.playerBase.maxHp,
+          st.playerBase.hp + Math.round(st.playerBase.maxHp * 0.06)
+        );
+        st.resource = Math.min(st.maxResource, st.resource + 60);
+        if (st.endless) st.endless.policyPromptPending = false;
+        battle.gainCommandPoint(2);
+        hud.toast('寒夜补给：政策卡池已满，阵地回血 6% · 资金 +60 · 指挥点 +2');
+      } else {
+        endlessPolicyOpen = true;
+        battle.state.paused = true;
+        upgrades.open(offers, '寒夜政策：撑过三波，三选一强化');
+        hud.update(battle);
+      }
+    }
   }
 
   if (canvas.width !== 540 || canvas.height !== 230) {
@@ -520,7 +882,8 @@ function frame(timestamp: number): void {
     cover: !battle,
     selectedReel,
     motionQuiet,
-    decals
+    decals,
+    aim: aimingSkill ? { skill: aimingSkill, x: aimX } : null
   });
   textOverlay.render(collectTextFrame(battle?.state ?? null));
 
@@ -559,14 +922,20 @@ scaler.refresh();
 textOverlay.resize();
 requestAnimationFrame(frame);
 
-// 开发/验收用直达参数：?start=coup|defense&auto=1&stage=0
+// 开发/验收用直达参数：?start=coup|defense|endless&auto=1&stage=0 或 ?daily=1
 const params = new URLSearchParams(window.location.search);
+if (params.get('daily') === '1') {
+  startDaily();
+  if (params.get('auto') === '1') dialogue.close();
+}
 const startMode = params.get('start');
-if (startMode === 'coup' || startMode === 'defense') {
-  if (startMode === 'defense') save.reverseUnlocked = true;
+if (startMode === 'coup' || startMode === 'defense' || startMode === 'endless') {
+  if (startMode === 'defense' || startMode === 'endless') save.reverseUnlocked = true;
   startRun(startMode);
-  const stageParam = Number(params.get('stage') ?? '0');
-  if (Number.isFinite(stageParam) && stageParam > 0) startStage(stageParam);
+  if (startMode !== 'endless') {
+    const stageParam = Number(params.get('stage') ?? '0');
+    if (Number.isFinite(stageParam) && stageParam > 0) startStage(stageParam);
+  }
   if (params.get('auto') === '1') dialogue.close();
 }
 
@@ -575,11 +944,12 @@ if (import.meta.env.DEV) {
     getBattle: () => battle,
     startRun,
     startStage,
+    startDaily,
     deploy: (unitId: string) => battle?.requestDeploy(unitId),
     spawnFree: (unitId: string) => battle?.deploy(unitId, true),
     lane: (lane: DeployLane) => battle?.setDeployLane(lane),
     repair: () => battle?.repairBarricade(),
-    cast: (skillId: SkillId) => battle?.castSkill(skillId),
+    cast: (skillId: SkillId, targetX?: number) => battle?.castSkill(skillId, targetX),
     choose: (choice: 'A' | 'B') => battle?.answerTelegram(choice),
     offers: () => nextPolicyOffers(bonus),
     setMorale: (value: number) => {

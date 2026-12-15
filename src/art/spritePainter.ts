@@ -87,6 +87,40 @@ export function drawUnitSprite(ctx: CanvasRenderingContext2D, u: UnitRenderModel
       R(-13, -10, 18, 1, u.snowColor);
       R(7, -9, 8, 1, u.snowColor);
     }
+  } else if (u.type === 'jammer_van') {
+    // v0.3 通讯干扰车：接地阴影 + 墨线车身 + 顶部积雪 + 天线电波（全部 pixelPen）
+    R(-15, 0, 30, 3, ART_INK.shadow);
+    R(-14, -11, 28, 9, ink);
+    R(-13, -10, 26, 7, flash ? '#fff1d0' : '#6e7d82');
+    R(5, -9, 8, 5, '#8b9a98');
+    R(7, -8, 5, 3, '#a4b1ac');
+    R(-12, -7, 14, 2, '#4b5a60');
+    R(-10, -12, 8, 2, '#57695d');
+    R(-8, -12, 4, 1, u.snowColor ?? '#dfe3d2');
+    // 天线与脉冲电波
+    L(-11, -12, -8, -24, '#bcc6b4');
+    R(-10, -25, 5, 2, '#d69287');
+    const pulse = Math.floor(tick / 10) % 2;
+    R(-3, -24 + pulse, 6, 1, '#d69287aa');
+    R(-1, -21 + pulse, 8, 1, '#d69287aa');
+    R(2, -18 + pulse, 9, 1, '#d6928766');
+    R(11, -14, 2, 4, '#a9b8b5');
+    for (const wx of [-12, 6]) {
+      R(wx, -6, 7, 6, ink);
+      R(wx + 1, -5, 5, 4, '#47545a');
+      R(wx + 3, -4, 2, 2, '#8c9790');
+    }
+    R(-13, -8, 2, 2, '#ce826a');
+    R(-7, -8, 4, 1, tag);
+    R(12, -7, 3, 2, '#f4d496');
+    if (fire) {
+      R(15, -9, 4, 2, '#ffd891');
+      R(18, -8, 2, 1, '#cf8263');
+    }
+    if (u.snowColor) {
+      R(-13, -11, 16, 1, u.snowColor);
+      R(5, -10, 8, 1, u.snowColor);
+    }
   } else if (u.isTank) {
     const big = Boolean(u.isJang);
     const hot = big && Boolean(u.phase2);

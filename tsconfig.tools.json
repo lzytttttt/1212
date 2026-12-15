@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "lib": ["ES2022", "DOM"],
+    "skipLibCheck": true,
+    "strict": true,
+    "esModuleInterop": true,
+    "noEmit": false,
+    "outDir": ".tools-dist",
+    "rootDir": ".",
+    "allowImportingTsExtensions": false,
+    "isolatedModules": false,
+    "moduleDetection": "force"
+  },
+  "include": [
+    "src/sim/**/*.ts",
+    "src/engine/saveSystem.ts",
+    "src/art/tacticalPainter.ts",
+    "src/art/fxPainter.ts"
+  ]
+}

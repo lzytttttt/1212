@@ -116,15 +116,21 @@ export function drawWeather(ctx: CanvasRenderingContext2D, weather: WeatherFlake
 }
 
 export function drawStrikeMarkers(ctx: CanvasRenderingContext2D, strikes: Strike[], tick: number): void {
-  const { crosshair, pixelEllipse } = pixelPen(ctx);
+  const { rect: R, crosshair, pixelEllipse } = pixelPen(ctx);
   const blink = Math.floor(tick / 5) % 2 === 0;
   for (const strike of strikes) {
     const color = strike.team === 'player' ? '#ffd891' : '#d69789';
-    crosshair(strike.x, strike.y, color, blink);
+    const bandY = 206;
+    crosshair(strike.x, bandY, color, blink);
+    // v0.3：炮火危险区与真实 splash 半径一致，横跨公路带
+    const rx = Math.max(8, strike.splash);
+    pixelEllipse(strike.x, bandY, rx, 12, `${color}66`, true);
     if (strike.timer <= FEEL_TUNING.mortarWarnSeconds) {
       const progress = 1 - Math.max(0, strike.timer) / FEEL_TUNING.mortarWarnSeconds;
-      const radius = 18 - progress * 12;
-      pixelEllipse(strike.x, strike.y, radius, Math.max(2, radius * 0.32), color, true);
+      const inner = Math.max(2, rx * (1 - progress * 0.75));
+      pixelEllipse(strike.x, bandY, inner, Math.max(2, inner * 0.26), color, false);
+      R(strike.x - 1, bandY, 3, 1, color);
+      R(strike.x, bandY - 1, 1, 3, color);
     }
   }
 }

@@ -73,6 +73,8 @@ export interface UnitDef {
   isHero?: boolean;
   isBoss?: boolean;
   isJang?: boolean;
+  /** v0.3：守城反攻窗口的通讯干扰车（任务目标） */
+  isJammer?: boolean;
   description?: string;
 }
 
@@ -173,8 +175,50 @@ export interface CounterAttackDef {
   firstAt: number;
   interval: number;
   windowSeconds: number;
-  /** 反攻夺回中场要害后削减的坚守秒数 */
+  /** 反攻击毁通讯干扰车后削减的坚守秒数 */
   holdCutSeconds: number;
+  /** v0.3：反攻目标通讯干扰车（默认 jammer_van） */
+  jammerUnitId?: string;
+  jammerX?: number;
+  jammerHp?: number;
+}
+
+/** v0.3：关卡变体 / 无尽环境变体效果（全部为乘算倍率或开局增量） */
+export interface ModifierEffects {
+  incomeMult?: number;
+  enemySpeedMult?: number;
+  enemyAttackMult?: number;
+  enemyHpMult?: number;
+  enemyDmgMult?: number;
+  playerCdMult?: number;
+  enemySpawnIntervalMult?: number;
+  startResourceDelta?: number;
+  moraleStartDelta?: number;
+}
+
+export interface ModifierDef {
+  id: string;
+  name: string;
+  desc: string;
+  effects: ModifierEffects;
+}
+
+/** v0.3：无尽模式「景福宫寒夜」波次与变体配置 */
+export interface EndlessDef {
+  firstWaveDelay: number;
+  waveInterval: number;
+  minInterval: number;
+  intervalDecay: number;
+  baseCount: number;
+  maxCount: number;
+  countEveryWaves: number;
+  hpGrowthPerWave: number;
+  dmgGrowthPerWave: number;
+  policyEveryWaves: number;
+  bossEveryWaves: number;
+  bossIds: string[];
+  tiers: Array<{ fromWave: number; pool: string[] }>;
+  mutators: Array<{ atWave: number; modifierId: string }>;
 }
 
 export interface StageDef {
@@ -206,6 +250,10 @@ export interface StageDef {
   barricade?: BarricadeDef;
   /** 二周目防守关专属：反攻窗口 */
   counterAttack?: CounterAttackDef;
+  /** v0.3：关卡变体 ID 列表（每日挑战 / 特殊关卡） */
+  modifiers?: string[];
+  /** v0.3：无尽模式配置（存在即按无尽波次运行） */
+  endless?: EndlessDef;
 }
 
 /* ------------------------------------------------------------------ */
@@ -217,8 +265,10 @@ export interface TelegramEffect {
   baseHealRatio?: number;
   resetUnitCooldowns?: boolean;
   enemyAttackSlow?: { seconds: number; mult: number };
-  /** 乘算到刷兵间隔：0.85 表示敌军增援加快 15% */
-  enemySpawnRate?: number;
+  /** v0.3：限时增援加速（乘算到刷兵间隔：0.85 表示加快 15%） */
+  enemySpawnBoost?: { seconds: number; mult: number };
+  /** v0.3：立即可得的指挥点 */
+  commandPoints?: number;
   incomePenalty?: { seconds: number; mult: number };
   delayedBudget?: { seconds: number; amount: number };
   airdrops?: Array<{ unitId: string; count: number }>;
@@ -354,6 +404,14 @@ export interface BonusState {
   moraleFloor: number;
   /** 抢修路障费用减免 */
   repairDiscount: number;
+  /** v0.3 规则型政策：固守线后视为掩体（装甲 T2） */
+  fortifyFieldCover: boolean;
+  /** v0.3 规则型政策：击杀敌方炮兵/指挥/Boss 后全兵种冷却缩减秒数（特战 T2） */
+  flankKillCdReduce: number;
+  /** v0.3 规则型政策：急电时限加成秒数（舆论 T2） */
+  telegramTimeBonus: number;
+  /** v0.3 规则型政策：急电逾期自动按军心优先代选（舆论 T2） */
+  telegramAutoResolve: boolean;
   /** 三条流派已投入的层数 */
   branchTiers: Record<PolicyBranch, number>;
   /** 最近一次投入的流派，用于战后「继续深耕 / 转线」二选一 */
@@ -443,10 +501,36 @@ export interface FeelTuning {
 }
 
 export interface DefenseTuning {
-  repairLockRadius: number;
+  repairUnderFireSeconds: number;
   repairCooldown: number;
   windowEnemyAttackMult: number;
   windowEnemySpawnMult: number;
+  outpostCutSeconds: number;
+  counterJammerX: number;
+  counterJammerHp: number;
+  counterJammerUnitId: string;
+}
+
+/** v0.3：技能共享指挥点 */
+export interface CommandTuning {
+  initial: number;
+  max: number;
+  passiveSeconds: number;
+  killsPerPoint: number;
+  captureGain: number;
+  bossKillGain: number;
+  telegramGain: number;
+  costs: Record<'q' | 'w' | 'e' | 'r', number>;
+}
+
+/** v0.3：敌情预告与适应波次 */
+export interface AdaptiveAiTuning {
+  leadSeconds: number;
+  minStageTime: number;
+  minPlayerUnits: number;
+  laneShare: number;
+  tankCenterShare: number;
+  chance: number;
 }
 
 /** 防滚雪球：玩家三叠加压到敌方基地 25% 时的一次绝地反扑 */

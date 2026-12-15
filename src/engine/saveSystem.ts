@@ -1,9 +1,21 @@
 import type { PortraitId } from '../art/portraitPainter';
 import type { CampaignMode } from '../data/schemas';
+import { COUP_STAGES } from '../data/stages';
 
-/** LocalStorage 战役进度、历史评级与角色像素图鉴（Milestone 4） */
+/** LocalStorage 战役进度、历史评级、角色像素图鉴与 v0.3 无尽/每日记录 */
 
 export type RankId = 'S' | 'A' | 'B' | 'C';
+
+export interface EndlessBest {
+  wave: number;
+  timeSec: number;
+  kills: number;
+}
+
+export interface DailyBest {
+  rank: string;
+  timeSec: number;
+}
 
 export interface SaveData {
   version: 1;
@@ -16,6 +28,12 @@ export interface SaveData {
   bestTime: Record<string, number>;
   /** v0.2 首关首次游玩微引导是否已展示 */
   tutorialSeen: boolean;
+  /** v0.3 守城/无尽微引导是否已展示 */
+  defenseTutorialSeen: boolean;
+  /** v0.3 无尽模式最佳记录 */
+  endlessBest: EndlessBest | null;
+  /** v0.3 每日挑战最佳记录（按 YYYY-MM-DD） */
+  dailyBest: Record<string, DailyBest>;
 }
 
 const STORAGE_KEY = 'seoul-1979-rts.save.v1';
@@ -37,6 +55,16 @@ const RANK_LABEL: Record<CampaignMode, Record<RankId, string>> = {
 
 const RANK_WEIGHT: Record<RankId, number> = { C: 0, B: 1, A: 2, S: 3 };
 
+export const COUP_S_RANK_TIME = 1140;
+export const COUP_S_RANK_LOSSES = 150;
+export const COUP_B_RANK_LOSSES = 280;
+export const DEFENSE_S_RANK_TIME = 640;
+export const DEFENSE_S_RANK_LOSSES = 60;
+export const DEFENSE_B_RANK_LOSSES = 110;
+export const DAILY_S_RANK_TIME = 190;
+export const DAILY_S_RANK_LOSSES = 25;
+export const DAILY_B_RANK_LOSSES = 50;
+
 function createEmptySave(): SaveData {
   return {
     version: 1,
@@ -47,7 +75,10 @@ function createEmptySave(): SaveData {
     totalKills: 0,
     totalLosses: 0,
     bestTime: {},
-    tutorialSeen: false
+    tutorialSeen: false,
+    defenseTutorialSeen: false,
+    endlessBest: null,
+    dailyBest: {}
   };
 }
 
@@ -57,6 +88,17 @@ export function loadSave(): SaveData {
     if (!raw) return createEmptySave();
     const parsed = JSON.parse(raw) as Partial<SaveData>;
     const base = createEmptySave();
+    const endless =
+      parsed.endlessBest &&
+      typeof parsed.endlessBest.wave === 'number' &&
+      typeof parsed.endlessBest.timeSec === 'number' &&
+      typeof parsed.endlessBest.kills === 'number'
+        ? {
+            wave: parsed.endlessBest.wave,
+            timeSec: parsed.endlessBest.timeSec,
+            kills: parsed.endlessBest.kills
+          }
+        : null;
     return {
       ...base,
       ...parsed,
@@ -66,7 +108,9 @@ export function loadSave(): SaveData {
       bestRank: parsed.bestRank ?? {},
       bestTime: parsed.bestTime ?? {},
       tutorialSeen: parsed.tutorialSeen === true,
-      reverseUnlocked: parsed.reverseUnlocked === true
+      defenseTutorialSeen: parsed.defenseTutorialSeen === true,
+      endlessBest: endless,
+      dailyBest: parsed.dailyBest && typeof parsed.dailyBest === 'object' ? parsed.dailyBest : {}
     };
   } catch {
     return createEmptySave();
@@ -83,13 +127,31 @@ export function persistSave(data: SaveData): void {
 
 export function computeRank(mode: CampaignMode, timeSec: number, losses: number): RankId {
   if (mode === 'coup') {
-    if (timeSec < 760 && losses <= 110) return 'S';
-    if (losses > 200) return 'B';
+    if (timeSec < COUP_S_RANK_TIME && losses <= COUP_S_RANK_LOSSES) return 'S';
+    if (losses > COUP_B_RANK_LOSSES) return 'B';
     return 'A';
   }
-  if (timeSec < 640 && losses <= 60) return 'S';
-  if (losses > 110) return 'B';
+  if (timeSec < DEFENSE_S_RANK_TIME && losses <= DEFENSE_S_RANK_LOSSES) return 'S';
+  if (losses > DEFENSE_B_RANK_LOSSES) return 'B';
   return 'A';
+}
+
+/** v0.3：每日挑战单关评级 */
+export function computeDailyRank(timeSec: number, losses: number): RankId {
+  if (timeSec < DAILY_S_RANK_TIME && losses <= DAILY_S_RANK_LOSSES) return 'S';
+  if (losses > DAILY_B_RANK_LOSSES) return 'B';
+  return 'A';
+}
+
+export function rankCriteriaText(mode: CampaignMode): string {
+  if (mode === 'coup') {
+    return `S：总耗时 < ${Math.floor(COUP_S_RANK_TIME / 60)}:${String(COUP_S_RANK_TIME % 60).padStart(2, '0')} 且累计战损 ≤ ${COUP_S_RANK_LOSSES}；战损 > ${COUP_B_RANK_LOSSES} 降为 B；失败 C`;
+  }
+  return `S：总耗时 < ${Math.floor(DEFENSE_S_RANK_TIME / 60)}:${String(DEFENSE_S_RANK_TIME % 60).padStart(2, '0')} 且累计战损 ≤ ${DEFENSE_S_RANK_LOSSES}；战损 > ${DEFENSE_B_RANK_LOSSES} 降为 B；失败 C`;
+}
+
+export function dailyCriteriaText(): string {
+  return `S：耗时 < ${DAILY_S_RANK_TIME}s 且战损 ≤ ${DAILY_S_RANK_LOSSES}；战损 > ${DAILY_B_RANK_LOSSES} 降为 B；失败 C`;
 }
 
 export function rankLabel(mode: CampaignMode, rank: RankId): string {
@@ -97,7 +159,8 @@ export function rankLabel(mode: CampaignMode, rank: RankId): string {
 }
 
 export function rankWeight(rank: string): number {
-  const id = rank.charAt(0) as RankId;
+  // 每日挑战“最佳评级”可能带前缀文案（如 “S级 · 大统领的诞生”）
+  const id = rank.trim().charAt(0) as RankId;
   return RANK_WEIGHT[id] ?? -1;
 }
 
@@ -112,6 +175,10 @@ export interface ClearRecord {
   portraits: PortraitId[];
 }
 
+function isDefenseStageId(stageId: string): boolean {
+  return stageId.startsWith('defense-') || stageId === 'endless-gyeongbok';
+}
+
 export function recordStageClear(current: SaveData, record: ClearRecord): SaveData {
   const next: SaveData = {
     ...current,
@@ -121,7 +188,9 @@ export function recordStageClear(current: SaveData, record: ClearRecord): SaveDa
     codex: [...new Set([...current.codex, ...record.portraits])],
     totalKills: current.totalKills + record.kills,
     totalLosses: current.totalLosses + record.losses,
-    tutorialSeen: current.tutorialSeen || record.stageId === 'coup-01'
+    tutorialSeen: current.tutorialSeen || record.stageId === 'coup-01',
+    defenseTutorialSeen:
+      current.defenseTutorialSeen || isDefenseStageId(record.stageId) || record.mode === 'defense'
   };
 
   const key = `${record.mode}:final`;
@@ -134,9 +203,7 @@ export function recordStageClear(current: SaveData, record: ClearRecord): SaveDa
     next.bestTime[timeKey] = record.timeSec;
   }
   if (record.mode === 'coup') {
-    const allCoup = ['coup-01', 'coup-02', 'coup-03', 'coup-04'].every((id) =>
-      next.clearedStages.includes(id)
-    );
+    const allCoup = COUP_STAGES.every((stage) => next.clearedStages.includes(stage.id));
     if (allCoup) next.reverseUnlocked = true;
   }
   persistSave(next);
@@ -144,12 +211,83 @@ export function recordStageClear(current: SaveData, record: ClearRecord): SaveDa
 }
 
 export function recordStageProgress(current: SaveData, stageId: string): SaveData {
-  if (current.clearedStages.includes(stageId)) return current;
+  const tutorialTouched = stageId === 'coup-01';
+  const defenseTouched = isDefenseStageId(stageId);
+  if (
+    current.clearedStages.includes(stageId) &&
+    (!tutorialTouched || current.tutorialSeen) &&
+    (!defenseTouched || current.defenseTutorialSeen)
+  ) {
+    return current;
+  }
   const next: SaveData = {
     ...current,
-    clearedStages: [...current.clearedStages, stageId],
-    tutorialSeen: current.tutorialSeen || stageId === 'coup-01'
+    clearedStages: [...new Set([...current.clearedStages, stageId])],
+    tutorialSeen: current.tutorialSeen || tutorialTouched,
+    defenseTutorialSeen: current.defenseTutorialSeen || defenseTouched
   };
   persistSave(next);
   return next;
+}
+
+export function markDefenseTutorialSeen(current: SaveData): SaveData {
+  if (current.defenseTutorialSeen) return current;
+  const next: SaveData = { ...current, defenseTutorialSeen: true };
+  persistSave(next);
+  return next;
+}
+
+export interface EndlessResult {
+  wave: number;
+  timeSec: number;
+  kills: number;
+}
+
+export function recordEndlessResult(
+  current: SaveData,
+  result: EndlessResult
+): { save: SaveData; newRecord: boolean; best: EndlessBest } {
+  const previous = current.endlessBest;
+  const better =
+    !previous ||
+    result.wave > previous.wave ||
+    (result.wave === previous.wave && result.timeSec > previous.timeSec);
+  const best: EndlessBest = better
+    ? { wave: result.wave, timeSec: result.timeSec, kills: result.kills }
+    : { ...previous! };
+  const next: SaveData = {
+    ...current,
+    defenseTutorialSeen: true,
+    endlessBest: best
+  };
+  persistSave(next);
+  return { save: next, newRecord: better, best };
+}
+
+export interface DailyResult {
+  rank: RankId;
+  timeSec: number;
+  kills: number;
+}
+
+export function recordDailyResult(
+  current: SaveData,
+  dateKey: string,
+  result: DailyResult
+): { save: SaveData; newRecord: boolean; best: DailyBest } {
+  const previous = current.dailyBest[dateKey];
+  const better =
+    !previous ||
+    rankWeight(result.rank) > rankWeight(previous.rank) ||
+    (rankWeight(result.rank) === rankWeight(previous.rank) &&
+      result.timeSec < previous.timeSec);
+  const best: DailyBest = better
+    ? { rank: rankLabel('coup', result.rank), timeSec: result.timeSec }
+    : { ...previous };
+  const next: SaveData = {
+    ...current,
+    dailyBest: { ...current.dailyBest, [dateKey]: best }
+  };
+  persistSave(next);
+  return { save: next, newRecord: better, best };
 }

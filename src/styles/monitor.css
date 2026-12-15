@@ -212,6 +212,12 @@ h1, h2, h3, p, dl, dd { margin: 0; }
   top: 17%; left: 50%; transform: translateX(-50%); opacity: 0;
   background: #ebc48c; color: #342f2a; border: 1px solid #ffe0a8; font-size: 12px; padding: 5px 10px;
 }
+.aim-hint {
+  position: absolute; z-index: 4; left: 50%; bottom: 6px; transform: translateX(-50%);
+  background: #172429ee; border: 1px solid var(--amber); color: var(--amber);
+  font: 700 10px var(--mono); letter-spacing: .04em; padding: 3px 8px; pointer-events: none;
+  white-space: nowrap;
+}
 
 .hud { justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .base { gap: 7px; font-size: 12px; white-space: nowrap; }
@@ -261,6 +267,30 @@ h1, h2, h3, p, dl, dd { margin: 0; }
   50% { opacity: .45; }
 }
 .troop.full b { animation: troop-pulse .9s steps(2, end) infinite; }
+
+/* v0.3 指挥点 / 敌情条 / 构筑条 / 变体芯片 */
+.command { display: flex; align-items: center; gap: 5px; font-size: 10px; white-space: nowrap; }
+.command > span { color: var(--ghost); font: 9px var(--mono); letter-spacing: .08em; }
+.command b { font: 700 11px var(--mono); color: var(--amber); letter-spacing: .06em; }
+.command em { font: 700 10px var(--mono); font-style: normal; color: var(--ghost-soft); }
+.command.empty b, .command.empty em { color: var(--rose); }
+.intel-strip {
+  display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--ghost-soft);
+  border: 1px solid var(--line-soft); background: var(--panel-soft); padding: 2px 6px; white-space: nowrap;
+}
+.intel-strip > span { font: 700 9px var(--mono); color: var(--rose); letter-spacing: .08em; }
+.intel-strip b { font: 700 10px var(--mono); color: var(--ivory); }
+.intel-strip.adaptive { border-color: var(--amber-edge); }
+.intel-strip.adaptive b { color: var(--amber); }
+.intel-strip.boost b { color: var(--rose); }
+.build-strip {
+  font: 10px var(--mono); color: var(--ghost-soft); letter-spacing: .04em; white-space: nowrap;
+  border-left: 2px solid var(--line-soft); padding-left: 7px;
+}
+.modifier-chip {
+  font: 700 10px var(--mono); color: var(--amber); letter-spacing: .04em; white-space: nowrap;
+  border: 1px solid var(--amber-edge); background: var(--amber-faint); padding: 2px 6px;
+}
 
 /* 二周目守城：路障与反攻窗口 */
 .defense-strip { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--ghost); }
@@ -314,6 +344,12 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .control-card.queued canvas { opacity: .8; }
 .skill-card { background: #302d2e; }
 .skill-card canvas { width: 27px; height: 27px; margin-bottom: 4px; }
+.skill-card .skill-cost {
+  position: absolute; left: 4px; top: 3px; font: 800 8px var(--mono); color: var(--amber);
+  letter-spacing: .02em; pointer-events: none;
+}
+.skill-card.insufficient .skill-cost { color: var(--rose); }
+.skill-card.aiming { outline: 1px solid var(--amber); box-shadow: inset 0 0 0 1px var(--amber-edge); }
 .coolbar { position: absolute; bottom: 0; left: 0; height: 2px; background: var(--amber); }
 .cooldown {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -355,7 +391,7 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .sheet dt { color: var(--amber); font: 700 13px var(--mono); margin-top: 10px; }
 .sheet dl { margin: 14px 0; }
 .sheet button { padding: 8px 15px; }
-.sheet #upgradeCards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.sheet #upgradeCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; }
 .sheet #upgradeCards button {
   position: relative; text-align: left; padding: 14px 12px; background: #2c3838;
   border-top: 3px solid var(--amber); display: flex; flex-direction: column; justify-content: space-between; gap: 9px;
@@ -403,6 +439,13 @@ dialog::backdrop { background: #101820b5; }
   border-bottom: 1px solid #77725d; margin-bottom: 8px; padding: 6px 0; font: 11px var(--sans);
 }
 .news-stats b { display: block; font-size: 15px; margin-top: 2px; }
+.news-breakdown {
+  border-top: 1px dashed #77725d; border-bottom: 1px dashed #77725d;
+  margin: 0 0 8px; padding: 6px 2px; font: 11px/1.65 var(--sans); color: #4b463b;
+}
+.news-breakdown p { margin: 2px 0; }
+.news-breakdown b { color: #3c3730; }
+.news-breakdown .record { color: #7a4a35; font-weight: 700; }
 .paper-actions { gap: 7px; justify-content: center; margin-top: 15px; }
 .paper-actions button { background: #484939; padding: 6px 14px; color: #f0d49a; }
 

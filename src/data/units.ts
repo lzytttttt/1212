@@ -153,6 +153,18 @@ export const ENEMY_UNITS: Record<string, UnitDef> = {
     spriteKey: 'enemy_apc',
     reward: 42
   },
+  enemy_mortar: {
+    id: 'enemy_mortar',
+    name: '守军迫击炮',
+    team: 'enemy',
+    lane: 'upper',
+    role: 'artillery',
+    stats: { hp: 205, dmg: 34, range: 128, speed: 12, fireRate: 2.2, splash: 28, armorClass: 'light' },
+    traits: { mortarArc: true, ignoresCover: true },
+    counters: { shield: 1.35, infantry: 1.2, armor: 0.75, boss: 0.9 },
+    spriteKey: 'div9_mortar',
+    reward: 28
+  },
   boss_jeong: {
     id: 'boss_jeong',
     name: '郑昇和总长',
@@ -215,6 +227,35 @@ export const ENEMY_UNITS: Record<string, UnitDef> = {
     isJang: true,
     spriteKey: 'boss_jang',
     reward: 220
+  },
+  boss_bridge: {
+    id: 'boss_bridge',
+    name: '汉江守备队·装甲指挥车',
+    team: 'enemy',
+    lane: 'center',
+    role: 'boss',
+    stats: { hp: 1500, dmg: 40, range: 98, speed: 12, fireRate: 1.7, splash: 28, armorClass: 'boss' },
+    traits: { leavesTrackDecal: true, leavesWreckDecal: true, enrageAt: 0.5, enrageDmgMult: 1.3, enrageFireRateMult: 0.8 },
+    counters: { shield: 1.25, assault: 1.2, infantry: 1.2 },
+    isTank: true,
+    isBoss: true,
+    spriteKey: 'enemy_apc',
+    reward: 160
+  },
+  boss_jang_final: {
+    id: 'boss_jang_final',
+    name: '张泰玩·中央厅决战',
+    team: 'enemy',
+    lane: 'center',
+    role: 'boss',
+    stats: { hp: 2600, dmg: 62, range: 118, speed: 11, fireRate: 1.7, splash: 32, armorClass: 'boss' },
+    traits: { leavesTrackDecal: true, leavesWreckDecal: true, enrageAt: 0.4, enrageDmgMult: 1.4, enrageFireRateMult: 0.72 },
+    counters: { shield: 1.35, assault: 1.25, artillery: 1.3, infantry: 1.2 },
+    isTank: true,
+    isBoss: true,
+    isJang: true,
+    spriteKey: 'boss_jang',
+    reward: 260
   }
 };
 
@@ -428,6 +469,18 @@ export const ATTACKER_UNITS: Record<string, UnitDef> = {
     isTank: true,
     spriteKey: 'hero_jeep',
     reward: 220
+  },
+  jammer_van: {
+    id: 'jammer_van',
+    name: '通讯干扰车',
+    team: 'enemy',
+    lane: 'center',
+    role: 'command',
+    stats: { hp: 560, dmg: 14, range: 78, speed: 5, fireRate: 1.3, splash: 0, armorClass: 'heavy' },
+    counters: { infantry: 1.1, shield: 1.1 },
+    isJammer: true,
+    spriteKey: 'jammer_van',
+    reward: 35
   }
 };
 

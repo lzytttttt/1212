@@ -1,4 +1,6 @@
 import type {
+  AdaptiveAiTuning,
+  CommandTuning,
   DefenseTuning,
   DeployTuning,
   EnemyEmergencyTuning,
@@ -9,7 +11,7 @@ import type {
 } from './schemas';
 
 /**
- * v0.2 全量数值单一事实源（docs/v0.2/01-gameplay-fun-upgrade.md §5）。
+ * v0.2 / v0.3 全量数值单一事实源（docs/v0.3/01-gameplay-iteration-spec.md）。
  * 引擎、渲染与 HUD 只读取这里的数据，禁止把新参数重新硬编码回主循环。
  */
 
@@ -80,10 +82,34 @@ export const FEEL_TUNING: FeelTuning = {
 };
 
 export const DEFENSE_TUNING: DefenseTuning = {
-  repairLockRadius: 58,
+  repairUnderFireSeconds: 2.5,
   repairCooldown: 12,
   windowEnemyAttackMult: 0.85,
-  windowEnemySpawnMult: 1.25
+  windowEnemySpawnMult: 1.25,
+  outpostCutSeconds: 30,
+  counterJammerX: 350,
+  counterJammerHp: 560,
+  counterJammerUnitId: 'jammer_van'
+};
+
+export const COMMAND_TUNING: CommandTuning = {
+  initial: 2,
+  max: 5,
+  passiveSeconds: 24,
+  killsPerPoint: 8,
+  captureGain: 1,
+  bossKillGain: 1,
+  telegramGain: 1,
+  costs: { q: 1, w: 1, e: 1, r: 2 }
+};
+
+export const ADAPTIVE_AI_TUNING: AdaptiveAiTuning = {
+  leadSeconds: 2.6,
+  minStageTime: 15,
+  minPlayerUnits: 3,
+  laneShare: 0.5,
+  tankCenterShare: 0.4,
+  chance: 0.45
 };
 
 export const ENEMY_EMERGENCY_TUNING: EnemyEmergencyTuning = {

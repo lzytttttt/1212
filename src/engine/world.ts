@@ -4,6 +4,7 @@ import type {
   CampaignMode,
   DeployLane,
   LanePreference,
+  ModifierDef,
   PolicyDef,
   SkillDef,
   SkillId,
@@ -12,19 +13,28 @@ import type {
   UnitDef
 } from '../data/schemas';
 import { TELEGRAM_EVENTS, TELEGRAM_TIME_LIMIT } from '../data/events';
+import { getModifier } from '../data/modifiers';
 import type { Roster } from '../data/units';
 import {
   BASE_INCOME,
+  COMMAND_TUNING,
   DEFENSE_TUNING,
   DEPLOY_TUNING,
   ENEMY_EMERGENCY_TUNING,
   FEEL_TUNING,
   MAX_RESOURCE,
   MORALE_TUNING,
-  STARTING_RESOURCE
+  STARTING_RESOURCE,
+  TACTICAL_TUNING
 } from '../data/tuning';
 import { createDirectorState, updateDirector, type DirectorApi } from './director';
-import { updateAi } from './aiController';
+import {
+  chooseEnemyUnit,
+  enemyPickFromUnit,
+  updateAi,
+  type EnemyPick,
+  type EnemyScale
+} from './aiController';
 import { enrageUnit, updateCombat } from './combat';
 import {
   addExplosion,
@@ -52,6 +62,8 @@ export interface BattleOptions {
   totalKills: number;
   /** 首关首次游玩时启用的非侵入式微引导 */
   showTutorial?: boolean;
+  /** v0.3：首次进入守城/无尽时的守城微引导 */
+  showDefenseTutorial?: boolean;
 }
 
 export function unitCost(def: UnitDef, bonus: BonusState): number {
@@ -69,12 +81,17 @@ export function skillCooldown(def: SkillDef, bonus: BonusState): number {
 }
 
 export function currentIncome(state: GameState): number {
-  const base = BASE_INCOME * state.bonus.incomeMult;
+  const base = BASE_INCOME * state.bonus.incomeMult * state.mods.incomeMult;
   const capture =
     state.captureOwner === 'player'
       ? state.stage.objective.incomeBonus * state.bonus.captureIncomeMult
       : 0;
   return (base + capture) * state.incomePenaltyMult;
+}
+
+/** v0.3：路障是否处于火力压制（最近受击 2.5 秒内无法抢修） */
+export function isBarricadeUnderFire(state: GameState): boolean {
+  return Boolean(state.barricade && state.barricade.lastHitTimer > 0);
 }
 
 export function surviveRemaining(state: GameState): number {
@@ -112,7 +129,8 @@ export class Battle {
       enemyKills: 0,
       totalLosses: options.totalLosses,
       totalKills: options.totalKills,
-      counterAttacks: 0
+      counterAttacks: 0,
+      outpostsDestroyed: 0
     };
     const defenseBarricade = stage.mode === 'defend' ? stage.barricade : undefined;
     const counterAttack = stage.mode === 'defend' ? stage.counterAttack : undefined;
@@ -127,7 +145,8 @@ export class Battle {
       time: options.totalTime,
       stageTime: 0,
       speedMult: 1,
-      stance: 'charge',
+      // v0.3：守城（含无尽）默认固守，正传默认冲锋
+      stance: stage.mode === 'defend' ? 'fortify' : 'charge',
       stanceTimer: 0,
       resource: STARTING_RESOURCE,
       maxResource: MAX_RESOURCE,
@@ -165,6 +184,10 @@ export class Battle {
         convoy: 0
       },
       bonus,
+      commandPoints: COMMAND_TUNING.initial,
+      maxCommandPoints: COMMAND_TUNING.max,
+      commandRegenTimer: 0,
+      killPointCounter: 0,
       director: createDirectorState(),
       screenShake: 0,
       redFlash: 0,
@@ -173,7 +196,8 @@ export class Battle {
       enemyAttackMult: 1,
       incomePenaltyTimer: 0,
       incomePenaltyMult: 1,
-      enemySpawnRate: 1,
+      enemySpawnBoostTimer: 0,
+      enemySpawnBoostMult: 1,
       enemySpawnTimer: 1.9,
       bossQuoteTimer: 4,
       ministerX: -40,
@@ -195,7 +219,8 @@ export class Battle {
             hp: defenseBarricade.hp,
             maxHp: defenseBarricade.hp,
             broken: false,
-            repairCd: 0
+            repairCd: 0,
+            lastHitTimer: 0
           }
         : null,
       counterWindow: counterAttack
@@ -203,15 +228,42 @@ export class Battle {
             active: false,
             timer: 0,
             nextAt: counterAttack.firstAt,
-            claimed: 0
+            claimed: 0,
+            jammerUid: null,
+            jammerMaxHp: 0
           }
         : null,
       holdReduction: 0,
+      outpostDestroyed: false,
+      waveIntel: null,
+      mods: {
+        incomeMult: 1,
+        enemySpeedMult: 1,
+        enemyAttackMult: 1,
+        enemyHpMult: 1,
+        enemyDmgMult: 1,
+        playerCdMult: 1,
+        enemySpawnIntervalMult: 1
+      },
+      activeModifiers: [],
+      endless: stage.endless
+        ? {
+            wave: 0,
+            nextWaveTimer: stage.endless.firstWaveDelay,
+            policyPromptPending: false,
+            appliedMutators: [],
+            pendingWave: null,
+            pendingBoss: null
+          }
+        : null,
       tutorial: {
         enabled: options.showTutorial === true && mode === 'coup' && stage.order === 1,
         coverShown: false,
         tankShown: false,
-        telegramShown: false
+        telegramShown: false,
+        defenseEnabled: options.showDefenseTutorial === true,
+        repairTipShown: false,
+        windowTipShown: false
       },
       tutorialTankFlash: 0,
       stats,
@@ -220,6 +272,12 @@ export class Battle {
       decalOps: [],
       intensity: 0
     };
+
+    // v0.3：应用关卡变体（每日挑战等）
+    for (const modifierId of stage.modifiers ?? []) {
+      const def = getModifier(modifierId);
+      if (def) this.applyModifierDef(def, false);
+    }
 
     for (let i = 0; i < 80; i++) {
       this.state.weather.push({
@@ -239,10 +297,50 @@ export class Battle {
 
   /** 剧情对话结束后调用 */
   begin(): void {
-    this.state.running = true;
-    speak(this.state, 'left', this.state.mode === 'coup' ? '沿着公路推进，拿下汉城！' : '死守阵地，绝不后退！');
+    const state = this.state;
+    state.running = true;
+    speak(state, 'left', state.mode === 'coup' ? '沿着公路推进，拿下汉城！' : '死守阵地，绝不后退！');
     const quote = this.stage.bossQuotes[0];
-    if (quote) speak(this.state, 'right', quote);
+    if (quote) speak(state, 'right', quote);
+    if (state.activeModifiers.length > 0) {
+      const names = state.activeModifiers
+        .map((id) => getModifier(id)?.name ?? id)
+        .join(' / ');
+      toast(state, `关卡变体生效：${names}`);
+    }
+    if (state.tutorial.defenseEnabled) {
+      toast(
+        state,
+        '守城提示：部队默认【路障固守】停在防线；按 Z 转冲锋反攻。反攻窗口击毁通讯干扰车 -15 秒，摧毁敌方前哨 -30 秒！'
+      );
+    }
+  }
+
+  /** v0.3：应用一个变体效果（开局关卡变体或无尽中途变体） */
+  private applyModifierDef(def: ModifierDef, announce: boolean): void {
+    const state = this.state;
+    const fx = def.effects;
+    const m = state.mods;
+    if (fx.incomeMult !== undefined) m.incomeMult *= fx.incomeMult;
+    if (fx.enemySpeedMult !== undefined) m.enemySpeedMult *= fx.enemySpeedMult;
+    if (fx.enemyAttackMult !== undefined) m.enemyAttackMult *= fx.enemyAttackMult;
+    if (fx.enemyHpMult !== undefined) m.enemyHpMult *= fx.enemyHpMult;
+    if (fx.enemyDmgMult !== undefined) m.enemyDmgMult *= fx.enemyDmgMult;
+    if (fx.playerCdMult !== undefined) m.playerCdMult *= fx.playerCdMult;
+    if (fx.enemySpawnIntervalMult !== undefined) {
+      m.enemySpawnIntervalMult *= fx.enemySpawnIntervalMult;
+    }
+    if (fx.startResourceDelta !== undefined) {
+      state.resource = Math.max(0, Math.min(state.maxResource, state.resource + fx.startResourceDelta));
+    }
+    if (fx.moraleStartDelta !== undefined) {
+      this.changeMorale(fx.moraleStartDelta);
+    }
+    state.activeModifiers.push(def.id);
+    if (announce) {
+      toast(state, `【寒夜变体】${def.name}：${def.desc}`);
+      pushSfx(state, 'warning');
+    }
   }
 
   setStance(stance: GameState['stance']): void {
@@ -267,6 +365,17 @@ export class Battle {
 
   applyPolicy(policy: PolicyDef): void {
     policy.apply(this.state.bonus);
+  }
+
+  /** v0.3：获得/消耗共享指挥点 */
+  gainCommandPoint(amount: number, reason?: string): void {
+    const state = this.state;
+    if (amount <= 0) return;
+    const before = state.commandPoints;
+    state.commandPoints = Math.min(state.maxCommandPoints, state.commandPoints + amount);
+    if (state.commandPoints > before && reason) {
+      addFloatText(state, WORLD_W / 2, 132, `◆ 指挥点 +${state.commandPoints - before}（${reason}）`, '#f0c989', 'heal');
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -353,6 +462,10 @@ export class Battle {
     const def = this.roster.playerUnits[unitId];
     if (!def) return false;
     if (free) {
+      // v0.3：免费部署（技能/急电空降）同样遵守 16 人场上上限
+      if (def.team === 'player' && this.playerFieldCount() >= DEPLOY_TUNING.maxPlayerField) {
+        return false;
+      }
       if (def.maxActive !== undefined) {
         const active = this.state.units.filter(
           (u) => u.team === 'player' && u.def.id === def.id
@@ -375,7 +488,10 @@ export class Battle {
     state.resource -= cost;
     const captureSpeed = state.captureOwner === 'player' ? 1 - this.stage.objective.cdSpeedBonus : 1;
     state.unitCooldowns[def.id] =
-      (def.cooldown ?? 1) * state.bonus.cdMult * Math.max(0.5, captureSpeed);
+      (def.cooldown ?? 1) *
+      state.bonus.cdMult *
+      state.mods.playerCdMult *
+      Math.max(0.5, captureSpeed);
     pushSfx(state, automatic ? 'radio' : 'click');
     const unit = this.spawnUnit(def);
     this.announceDeploy(def, unit);
@@ -403,7 +519,8 @@ export class Battle {
     if (state.tutorial.enabled && !state.tutorial.tankShown && unit.isTank) {
       state.tutorial.tankShown = true;
       state.tutorialTankFlash = 3;
-      toast(state, '坦克掩护：身后 26px 内的友军受到伤害 -12%，步兵跟车 2 秒还有协同加成。');
+      const range = Math.round(TACTICAL_TUNING.tankScreenBasePx + state.bonus.tankScreenRange);
+      toast(state, `坦克掩护：身后 ${range}px 内的友军受到伤害 -12%，步兵跟车 2 秒还有协同加成。`);
       pushSfx(state, 'radio');
     }
   }
@@ -450,14 +567,12 @@ export class Battle {
       toast(state, '公路路障完好无损，无需抢修。');
       return 'full';
     }
-    const enemiesNear = state.units.some(
-      (u) =>
-        u.team === 'enemy' &&
-        u.hp > 0 &&
-        Math.abs(u.x - config.x) <= DEFENSE_TUNING.repairLockRadius
-    );
-    if (enemiesNear) {
-      toast(state, '敌军火力压制路障，工兵无法靠近抢修！');
+    // v0.3：路障最近 2.5 秒内受到攻击则处于火力压制，无法抢修
+    if (barricade.lastHitTimer > 0) {
+      toast(
+        state,
+        `路障正遭受火力压制（${Math.ceil(barricade.lastHitTimer)}s），稍后再抢修！`
+      );
       return 'blocked';
     }
     const cost = Math.max(0, config.repairCost - state.bonus.repairDiscount);
@@ -483,48 +598,146 @@ export class Battle {
     return 'repaired';
   }
 
+  private claimCounterWindow(holdCutSeconds: number, label: string): void {
+    const state = this.state;
+    const window = state.counterWindow;
+    if (!window) return;
+    window.active = false;
+    window.jammerUid = null;
+    window.claimed++;
+    if (this.stage.counterAttack) window.nextAt += this.stage.counterAttack.interval;
+    state.stats.counterAttacks++;
+    state.holdReduction += holdCutSeconds;
+    this.changeMorale(10);
+    state.screenShake = Math.max(state.screenShake, 6);
+    addFloatText(state, WORLD_W * 0.5, 152, `${label}！坚守 -${holdCutSeconds}s`, '#fff4d1', 'crit');
+    toast(state, `${label}！剩余坚守时间缩短 ${holdCutSeconds} 秒！`);
+    pushSfx(state, 'cheer');
+  }
+
   private updateDefense(step: number): void {
     const state = this.state;
-    if (state.barricade && state.barricade.repairCd > 0) {
-      state.barricade.repairCd = Math.max(0, state.barricade.repairCd - step);
+    if (state.barricade) {
+      if (state.barricade.repairCd > 0) {
+        state.barricade.repairCd = Math.max(0, state.barricade.repairCd - step);
+      }
+      if (state.barricade.lastHitTimer > 0) {
+        state.barricade.lastHitTimer = Math.max(0, state.barricade.lastHitTimer - step);
+      }
+      if (
+        state.tutorial.defenseEnabled &&
+        !state.tutorial.repairTipShown &&
+        state.barricade.hp < state.barricade.maxHp
+      ) {
+        state.tutorial.repairTipShown = true;
+        toast(state, '路障受损：按 F 消耗资金抢修；路障受击后 2.5 秒内会被火力压制，无法抢修。');
+        pushSfx(state, 'radio');
+      }
     }
+
     const config = this.stage.counterAttack;
     const window = state.counterWindow;
     if (!config || !window) return;
     if (window.active) {
       window.timer = Math.max(0, window.timer - step);
+      if (window.jammerUid !== null) {
+        const jammerAlive = state.units.some((u) => u.uid === window.jammerUid && u.hp > 0);
+        if (!jammerAlive) {
+          this.claimCounterWindow(config.holdCutSeconds, '击毁干扰车，反攻成功');
+          return;
+        }
+        if (window.timer <= 0) {
+          const idx = state.units.findIndex((u) => u.uid === window.jammerUid);
+          if (idx >= 0) {
+            const jammer = state.units[idx];
+            addExplosion(state, jammer.x, jammer.y - 4, 10, '#d69789');
+            state.units.splice(idx, 1);
+          }
+          window.active = false;
+          window.jammerUid = null;
+          window.nextAt += config.interval;
+          toast(state, `反攻窗口已关闭，干扰车撤离。下一次窗口将在 ${Math.round(config.interval)} 秒后出现。`);
+          pushSfx(state, 'tick');
+        }
+        return;
+      }
+      // 数据兼容回退：没有干扰车定义时沿用旧版占点判定
       const crossed = state.units.some(
         (u) => u.team === 'player' && u.hp > 0 && u.x > WORLD_W * 0.5
       );
       if (state.captureOwner === 'player' && crossed) {
-        window.active = false;
-        window.claimed++;
-        window.nextAt += config.interval;
-        state.stats.counterAttacks++;
-        state.holdReduction = Math.min(
-          state.holdReduction + config.holdCutSeconds,
-          Math.max(0, (state.stage.surviveSeconds ?? 120) - 20)
-        );
-        state.morale = Math.min(MORALE_TUNING.max, state.morale + 10);
-        state.screenShake = Math.max(state.screenShake, 6);
-        addFloatText(state, WORLD_W * 0.5, 152, `反攻成功！坚守 -${config.holdCutSeconds}s`, '#fff4d1', 'crit');
-        toast(state, `反攻窗口成功！夺回中场要害，剩余坚守时间缩短 ${config.holdCutSeconds} 秒！`);
-        pushSfx(state, 'cheer');
+        this.claimCounterWindow(config.holdCutSeconds, '反攻成功');
       } else if (window.timer <= 0) {
         window.active = false;
         window.nextAt += config.interval;
-        toast(state, '反攻窗口已关闭，敌军恢复通讯。下一次窗口将在 40 秒后出现。');
+        toast(state, `反攻窗口已关闭，敌军恢复通讯。下一次窗口将在 ${Math.round(config.interval)} 秒后出现。`);
         pushSfx(state, 'tick');
       }
     } else if (state.stageTime >= window.nextAt) {
       window.active = true;
       window.timer = config.windowSeconds;
-      toast(
-        state,
-        `敌军通讯混乱！反攻窗口开启 ${config.windowSeconds} 秒：压过中线并守住中场要害可缩短坚守 ${config.holdCutSeconds} 秒！`
-      );
+      const jammerId = config.jammerUnitId ?? DEFENSE_TUNING.counterJammerUnitId;
+      const jammerDef = this.roster.enemyUnits[jammerId];
+      if (jammerDef) {
+        const jammerX = config.jammerX ?? DEFENSE_TUNING.counterJammerX;
+        const jammerHp = config.jammerHp ?? DEFENSE_TUNING.counterJammerHp;
+        const jammer = this.spawnUnit(jammerDef, jammerX);
+        jammer.hp = jammerHp;
+        jammer.maxHp = jammerHp;
+        window.jammerUid = jammer.uid;
+        window.jammerMaxHp = jammerHp;
+        toast(
+          state,
+          `敌军通讯混乱！反攻窗口开启 ${config.windowSeconds} 秒：击毁敌方通讯干扰车可缩短坚守 ${config.holdCutSeconds} 秒！`
+        );
+        if (state.tutorial.defenseEnabled && !state.tutorial.windowTipShown) {
+          state.tutorial.windowTipShown = true;
+          toast(
+            state,
+            '反攻提示：干扰车出现在右侧公路。切换冲锋或派下道突击兵击毁它；窗口期间敌军攻速 -15%、增援变慢。'
+          );
+        }
+      } else {
+        window.jammerUid = null;
+        toast(
+          state,
+          `敌军通讯混乱！反攻窗口开启 ${config.windowSeconds} 秒：压过中线并守住中场要害可缩短坚守 ${config.holdCutSeconds} 秒！`
+        );
+      }
       pushSfx(state, 'warning');
     }
+  }
+
+  /** v0.3：守城敌方指挥前哨被摧毁 → 立即削减坚守时间（可作为提前结束的主动目标） */
+  private updateDefenseOutpost(): void {
+    const state = this.state;
+    if (
+      state.stage.mode !== 'defend' ||
+      state.stage.endless ||
+      state.outpostDestroyed ||
+      state.enemyBase.hp > 0
+    ) {
+      return;
+    }
+    state.outpostDestroyed = true;
+    state.holdReduction += DEFENSE_TUNING.outpostCutSeconds;
+    state.stats.outpostsDestroyed++;
+    state.screenShake = Math.max(state.screenShake, 9);
+    state.redFlash = Math.max(state.redFlash, 0.3);
+    addExplosion(state, WORLD_W - 28, 200, 24, '#cf8263');
+    addFloatText(
+      state,
+      WORLD_W - 64,
+      154,
+      `摧毁敌方前哨！坚守 -${DEFENSE_TUNING.outpostCutSeconds}s`,
+      '#fff4d1',
+      'crit'
+    );
+    toast(
+      state,
+      `敌方前进指挥所被摧毁！剩余坚守时间缩短 ${DEFENSE_TUNING.outpostCutSeconds} 秒！`
+    );
+    pushSfx(state, 'cannon');
   }
 
   /** 防滚雪球：玩家士气/要害/流派优势叠加时，敌方在基地 25% 血线绝望反扑 */
@@ -569,12 +782,31 @@ export class Battle {
   /* 指挥官技能                                                          */
   /* ------------------------------------------------------------------ */
 
-  castSkill(id: SkillId): boolean {
+  /** 技能是否可施放（供 UI/瞄准模式提示） */
+  canCastSkill(id: SkillId): { ok: boolean; reason?: string } {
+    const state = this.state;
+    if (!state.running || state.paused || state.phase !== 'battle') return { ok: false };
+    if (state.skillCooldowns[id] > 0) return { ok: false, reason: 'cooldown' };
+    const def = this.skills.find((skill) => skill.id === id);
+    if (!def) return { ok: false, reason: 'missing' };
+    const cost = COMMAND_TUNING.costs[id];
+    if (state.commandPoints < cost) return { ok: false, reason: 'command' };
+    return { ok: true };
+  }
+
+  castSkill(id: SkillId, targetX?: number): boolean {
     const state = this.state;
     if (!state.running || state.paused || state.phase !== 'battle') return false;
     if (state.skillCooldowns[id] > 0) return false;
     const def = this.skills.find((skill) => skill.id === id);
     if (!def) return false;
+    const cost = COMMAND_TUNING.costs[id];
+    if (state.commandPoints < cost) {
+      toast(state, `指挥点不足：${def.name} 需要 ${cost} 点（当前 ${state.commandPoints}）`);
+      pushSfx(state, 'block');
+      return false;
+    }
+    state.commandPoints -= cost;
     state.skillCooldowns[id] = skillCooldown(def, state.bonus);
     this.playCutIn(def);
     if (def.shout) speak(state, 'left', def.shout);
@@ -622,11 +854,18 @@ export class Battle {
       const params = def.params;
       const damage = Math.round(params.damage * state.bonus.skillPowerMult);
       pushSfx(state, 'subpoena');
-      const enemies = state.units.filter((u) => u.team === 'enemy' && u.hp > 0);
-      enemies.sort((a, b) => (b.maxHp - a.maxHp) * 0.5 + (a.x - b.x));
-      const target = enemies[0] ?? null;
-      const tx = target ? target.x : WORLD_W * 0.6;
-      const ty = target ? target.y : 207;
+      const targeted = targetX !== undefined && Number.isFinite(targetX);
+      let tx: number;
+      let ty = 206;
+      if (targeted) {
+        tx = Math.max(40, Math.min(WORLD_W - 40, targetX));
+      } else {
+        const enemies = state.units.filter((u) => u.team === 'enemy' && u.hp > 0);
+        enemies.sort((a, b) => (b.maxHp - a.maxHp) * 0.5 + (a.x - b.x));
+        const target = enemies[0] ?? null;
+        tx = target ? target.x : WORLD_W * 0.6;
+        ty = target ? target.y : 207;
+      }
       state.buffs.spotlightX = tx;
       state.buffs.spotlightTimer = params.spotlight;
       state.screenShake = 10;
@@ -634,7 +873,7 @@ export class Battle {
       addExplosion(state, tx, ty - 6, 20, '#cf8263');
       stampCrater(state, tx, ty, true);
       spawnPapers(state, tx, ty - 20, 8);
-      addFloatText(state, tx, ty - 34, '传票：西冰库传票！', '#fff4d1');
+      addFloatText(state, tx, ty - 34, `传票：${def.name}！`, '#fff4d1');
       for (const u of state.units) {
         if (u.team !== 'enemy' || u.hp <= 0) continue;
         if (Math.abs(u.x - tx) > params.radius) continue;
@@ -650,11 +889,29 @@ export class Battle {
     const params = def.params;
     pushSfx(state, 'cheer');
     state.buffs.convoy = params.convoy;
-    toast(state, '白马越界增援！精锐出击并发动斜向炮火覆盖！');
-    for (const unitId of params.units) this.deploy(unitId, true);
+    toast(state, `${def.name}！精锐出击并发动斜向炮火覆盖！`);
+    let deployed = 0;
+    for (const unitId of params.units) {
+      if (this.deploy(unitId, true)) deployed++;
+    }
+    if (deployed === 0) toast(state, '公路战场已满员，增援未能展开！');
     const strikes = params.strikes;
+    const span = (strikes.count - 1) * strikes.stepX;
+    let centerX: number;
+    if (targetX !== undefined && Number.isFinite(targetX)) {
+      centerX = targetX;
+    } else {
+      let frontline = 28;
+      for (const u of state.units) {
+        if (u.team === 'player' && u.hp > 0 && !u.parachuting) {
+          frontline = Math.max(frontline, u.x);
+        }
+      }
+      centerX = frontline + (this.stage.mode === 'defend' ? 60 : 70);
+    }
+    const startX = Math.max(36, Math.min(WORLD_W - 36 - span, centerX - span / 2));
     for (let i = 0; i < strikes.count; i++) {
-      const tx = WORLD_W * strikes.startRatio + i * strikes.stepX;
+      const tx = startX + i * strikes.stepX;
       const ty = Math.min(218, strikes.y + i * Math.max(1, Math.round(strikes.laneJitter / 2)));
       pushStrike(
         state,
@@ -686,6 +943,7 @@ export class Battle {
     state.telegramUsed.add(telegram.def.id);
     state.telegram = null;
     state.telegramTutorialActive = false;
+    this.gainCommandPoint(COMMAND_TUNING.telegramGain);
     return true;
   }
 
@@ -740,13 +998,25 @@ export class Battle {
     if (state.enemyFireSlowTimer <= 0) state.enemyAttackMult = 1;
     state.incomePenaltyTimer = Math.max(0, state.incomePenaltyTimer - step);
     if (state.incomePenaltyTimer <= 0) state.incomePenaltyMult = 1;
+    if (state.enemySpawnBoostTimer > 0) {
+      state.enemySpawnBoostTimer = Math.max(0, state.enemySpawnBoostTimer - step);
+      if (state.enemySpawnBoostTimer <= 0) state.enemySpawnBoostMult = 1;
+    }
+
+    // v0.3：指挥点自然回复
+    state.commandRegenTimer += step;
+    if (state.commandRegenTimer >= COMMAND_TUNING.passiveSeconds) {
+      state.commandRegenTimer -= COMMAND_TUNING.passiveSeconds;
+      this.gainCommandPoint(1);
+    }
 
     this.updateQueue();
     this.updateMorale(step);
     this.updateDefense(step);
+    this.updateDefenseOutpost();
     this.updateEnemyEmergency();
 
-    // 急电倒计时（最后 3 秒滴答）
+    // 急电倒计时（最后 3 秒滴答；媒体 T2 可自动代选）
     if (state.telegram) {
       state.telegram.timer -= step;
       const second = Math.ceil(state.telegram.timer);
@@ -755,9 +1025,29 @@ export class Battle {
         if (second > 0 && second <= 3) pushSfx(state, 'tick');
       }
       if (state.telegram.timer <= 0) {
-        state.telegram = null;
-        state.telegramTutorialActive = false;
-        toast(state, '急电逾期未复，参谋部自行处置。');
+        let autoResolved = false;
+        if (state.bonus.telegramAutoResolve) {
+          const def = state.telegram.def;
+          const score = (choice: (typeof def.choices)[number]): number =>
+            choice.effects.reduce((sum, effect) => sum + (effect.morale ?? 0), 0);
+          const ordered = [...def.choices].sort((a, b) => score(b) - score(a));
+          for (const choice of ordered) {
+            if (state.resource >= (choice.cost ?? 0) && this.answerTelegram(choice.key)) {
+              toast(
+                state,
+                `急电逾期：参谋部按军心优先自动代选 [${choice.key}] ${choice.label}。`
+              );
+              pushSfx(state, 'radio');
+              autoResolved = true;
+              break;
+            }
+          }
+        }
+        if (!autoResolved) {
+          state.telegram = null;
+          state.telegramTutorialActive = false;
+          toast(state, '急电逾期未复，参谋部自行处置。');
+        }
       }
     }
 
@@ -766,7 +1056,8 @@ export class Battle {
       const first = state.telegramTriggers === 0;
       const timeReady = state.stageTime >= (first ? 45 : 95);
       const ratio = state.enemyBase.hp / state.enemyBase.maxHp;
-      const hpReady = state.stage.mode === 'assault' && ratio <= (first ? 0.6 : 0.35);
+      const hpReady =
+        state.stage.mode === 'assault' && !state.stage.endless && ratio <= (first ? 0.6 : 0.35);
       if (timeReady || hpReady) {
         state.telegramTriggers++;
         this.openTelegram();
@@ -777,9 +1068,23 @@ export class Battle {
     state.resource = Math.min(state.maxResource, state.resource + currentIncome(state) * step);
 
     updateAi(state, step, {
-      spawnEnemy: (unitId) => this.spawnEnemy(unitId),
+      spawnEnemy: (unitId, scale) => {
+        this.spawnEnemy(unitId, scale);
+      },
       speak: (side, text) => speak(state, side, text),
-      toast: (text) => toast(state, text)
+      toast: (text) => toast(state, text),
+      pickEnemy: (pool): EnemyPick => {
+        const choice = chooseEnemyUnit(state, pool, this.roster.enemyUnits);
+        return enemyPickFromUnit(state, choice.unitId, this.roster.enemyUnits, choice.adaptive);
+      },
+      getEnemyInfo: (unitId) => {
+        const def = this.roster.enemyUnits[unitId];
+        return def ? { name: def.name, lane: def.lane } : null;
+      },
+      applyModifier: (modifierId) => {
+        const def = getModifier(modifierId);
+        if (def) this.applyModifierDef(def, true);
+      }
     });
 
     this.updateCapture(step);
@@ -933,11 +1238,12 @@ export class Battle {
     const id = pool[Math.floor(Math.random() * pool.length)];
     const def = TELEGRAM_EVENTS[id];
     if (!def) return;
-    state.telegram = { def, timer: TELEGRAM_TIME_LIMIT, lastTickSecond: Math.ceil(TELEGRAM_TIME_LIMIT) };
+    const limit = TELEGRAM_TIME_LIMIT + state.bonus.telegramTimeBonus;
+    state.telegram = { def, timer: limit, lastTickSecond: Math.ceil(limit) };
     if (state.tutorial.enabled && !state.tutorial.telegramShown) {
       state.tutorial.telegramShown = true;
       state.telegramTutorialActive = true;
-      toast(state, '急电不暂停战斗：10 秒内按 A / B 抉择，收益与代价一起到账。');
+      toast(state, `急电不暂停战斗：${limit} 秒内按 A / B 抉择，收益与代价一起到账。`);
     }
     pushSfx(state, 'telegram');
   }
@@ -953,6 +1259,9 @@ export class Battle {
         state.playerBase.hp + Math.round(state.playerBase.maxHp * effect.baseHealRatio)
       );
     }
+    if (effect.commandPoints !== undefined) {
+      this.gainCommandPoint(effect.commandPoints);
+    }
     if (effect.resetUnitCooldowns) {
       for (const key of Object.keys(state.unitCooldowns)) state.unitCooldowns[key] = 0;
     }
@@ -960,8 +1269,15 @@ export class Battle {
       state.enemyAttackMult = Math.min(state.enemyAttackMult, effect.enemyAttackSlow.mult);
       state.enemyFireSlowTimer = Math.max(state.enemyFireSlowTimer, effect.enemyAttackSlow.seconds);
     }
-    if (effect.enemySpawnRate !== undefined) {
-      state.enemySpawnRate = Math.max(0.55, Math.min(2, state.enemySpawnRate * effect.enemySpawnRate));
+    if (effect.enemySpawnBoost) {
+      state.enemySpawnBoostTimer = Math.max(
+        state.enemySpawnBoostTimer,
+        effect.enemySpawnBoost.seconds
+      );
+      state.enemySpawnBoostMult = Math.max(
+        0.55,
+        Math.min(2, effect.enemySpawnBoost.mult)
+      );
     }
     if (effect.incomePenalty) {
       state.incomePenaltyTimer = Math.max(state.incomePenaltyTimer, effect.incomePenalty.seconds);
@@ -972,11 +1288,19 @@ export class Battle {
     }
     if (effect.airdrops) {
       for (const drop of effect.airdrops) {
-        for (let i = 0; i < drop.count; i++) this.deploy(drop.unitId, true);
+        for (let i = 0; i < drop.count; i++) {
+          if (!this.deploy(drop.unitId, true)) {
+            toast(state, '公路战场已满员，空降增援未能展开！');
+            break;
+          }
+        }
       }
     }
+    let bossPendingNote = false;
     if (effect.bossEnrage) {
+      const hasBoss = state.units.some((u) => u.team === 'enemy' && u.isBoss && u.hp > 0);
       this.directorApi.enrageBosses();
+      bossPendingNote = !hasBoss;
     }
     if (effect.loyalCheer) {
       state.buffs.loyalTimer = effect.loyalCheer.seconds;
@@ -1006,6 +1330,9 @@ export class Battle {
       );
     }
     if (effect.toast) toast(state, effect.toast);
+    if (bossPendingNote) {
+      toast(state, '当前场上没有敌方 Boss：下一名 Boss 登场时将直接狂怒！');
+    }
     if (effect.sfx) pushSfx(state, effect.sfx);
   }
 
@@ -1013,7 +1340,7 @@ export class Battle {
   /* 单位与战斗                                                          */
   /* ------------------------------------------------------------------ */
 
-  private spawnUnit(def: UnitDef, xOverride?: number): Unit {
+  private spawnUnit(def: UnitDef, xOverride?: number, scale?: EnemyScale): Unit {
     const state = this.state;
     const isTank = def.isTank === true;
     const isMortar = def.isMortar === true || def.traits?.mortarArc === true;
@@ -1035,12 +1362,18 @@ export class Battle {
     if (def.team === 'player') {
       if (def.traits?.airdrop || def.role === 'assault') hp = Math.round(hp * state.bonus.airborneHpMult);
       if (isTank && def.role === 'armor') hp = Math.round(hp * state.bonus.tankHpMult);
+    } else {
+      hp = Math.round(hp * state.mods.enemyHpMult * (scale?.hpMult ?? 1));
     }
     let dmg = def.stats.dmg;
     if (def.team === 'player' && (def.role === 'artillery' || def.role === 'assault')) {
       dmg = Math.round(dmg * state.bonus.eliteDmgMult);
+    } else if (def.team === 'enemy') {
+      dmg = Math.max(1, Math.round(dmg * state.mods.enemyDmgMult * (scale?.dmgMult ?? 1)));
     }
-    const speed = def.stats.speed * (def.team === 'enemy' ? state.bonus.enemySlowMult : 1);
+    const speed =
+      def.stats.speed *
+      (def.team === 'enemy' ? state.bonus.enemySlowMult * state.mods.enemySpeedMult : 1);
 
     const unit: Unit = {
       uid: ++this.uidSeq,
@@ -1066,6 +1399,7 @@ export class Battle {
       isHero: def.isHero === true,
       isBoss: def.isBoss === true,
       isJang: def.isJang === true,
+      isJammer: def.isJammer === true,
       phase2: false,
       enraged: false,
       slowOnHit: def.traits?.slowOnHit ?? 0,
@@ -1099,16 +1433,17 @@ export class Battle {
     return unit;
   }
 
-  private spawnEnemy(unitId: string): Unit | null {
+  private spawnEnemy(unitId: string, scale?: EnemyScale): Unit | null {
+    const def = this.roster.enemyUnits[unitId];
+    if (!def) return null;
+    if (def.isJammer) return this.spawnUnit(def, undefined, scale);
     if (
       this.state.units.filter((u) => u.team === 'enemy' && u.hp > 0).length >=
       DEPLOY_TUNING.maxEnemyField
     ) {
       return null;
     }
-    const def = this.roster.enemyUnits[unitId];
-    if (!def) return null;
-    return this.spawnUnit(def);
+    return this.spawnUnit(def, undefined, scale);
   }
 
   private updateCapture(step: number): void {
@@ -1138,6 +1473,7 @@ export class Battle {
         state.screenShake = Math.max(state.screenShake, 5);
         this.changeMorale(MORALE_TUNING.captureGain);
         this.resolveMoraleCrisis('夺回中场要害');
+        this.gainCommandPoint(COMMAND_TUNING.captureGain);
         pushSfx(state, 'capture');
         addFloatText(state, capX, 150, `${this.stage.objective.name} 已接管`, '#99c7ad');
         toast(state, `${this.stage.objective.name} 已接管，政治资金 +${this.stage.objective.incomeBonus}/s！`);
@@ -1206,6 +1542,7 @@ export class Battle {
     if (!config || !barricade || barricade.broken || blast.team !== 'enemy') return;
     if (Math.abs(blast.x - config.x) > blast.splash + 10) return;
     barricade.hp = Math.max(0, barricade.hp - Math.round(blast.dmg * 0.8));
+    barricade.lastHitTimer = DEFENSE_TUNING.repairUnderFireSeconds;
     if (barricade.hp <= 0) {
       barricade.broken = true;
       addExplosion(state, config.x, 198, 20, '#cf8263');
@@ -1342,9 +1679,23 @@ export class Battle {
         state.stats.totalKills++;
         state.resource = Math.min(state.maxResource, state.resource + u.reward);
         this.changeMorale(u.isBoss ? MORALE_TUNING.bossKillGain : MORALE_TUNING.killGain);
+        if (state.bonus.flankKillCdReduce > 0 && (u.role === 'artillery' || u.role === 'command' || u.isBoss)) {
+          const reduce = state.bonus.flankKillCdReduce;
+          for (const key of Object.keys(state.unitCooldowns)) {
+            state.unitCooldowns[key] = Math.max(0, state.unitCooldowns[key] - reduce);
+          }
+          addFloatText(state, u.x, u.y - 24, `夜刃：冷却 -${reduce.toFixed(1)}s`, '#a3c9b3', 'heal');
+        }
         if (u.isBoss) {
           pushSfx(state, 'cheer');
           addFloatText(state, u.x, u.y - 28, u.isJang ? '粉碎叛军号被击毁！' : '敌将已被制伏！', '#fff4d1', 'crit');
+          this.gainCommandPoint(COMMAND_TUNING.bossKillGain);
+        } else {
+          state.killPointCounter++;
+          if (state.killPointCounter >= COMMAND_TUNING.killsPerPoint) {
+            state.killPointCounter = 0;
+            this.gainCommandPoint(1);
+          }
         }
       }
       state.units.splice(i, 1);
@@ -1363,7 +1714,7 @@ export class Battle {
       return;
     }
     if (state.stage.mode === 'defend') {
-      if (surviveRemaining(state) <= 0 && state.playerBase.hp > 0) {
+      if (!state.stage.endless && surviveRemaining(state) <= 0 && state.playerBase.hp > 0) {
         state.phase = 'victory';
         state.running = false;
         state.telegram = null;

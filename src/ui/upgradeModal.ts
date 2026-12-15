@@ -1,7 +1,7 @@
 import type { PolicyDef } from '../data/schemas';
 import { branchLabel } from '../data/policies';
 
-/** 战间三选一强化卡牌 */
+/** 战后 / 寒夜无尽三选一政策卡牌 */
 export class UpgradeModal {
   private readonly modal: HTMLElement | null;
   private readonly cards: HTMLElement | null;
@@ -11,12 +11,12 @@ export class UpgradeModal {
     this.cards = document.getElementById('upgradeCards');
   }
 
-  open(pool: readonly PolicyDef[]): void {
+  open(pool: readonly PolicyDef[], headingText?: string): void {
     if (!this.cards) return;
     const picks = [...pool].slice(0, 3);
     this.cards.textContent = '';
     const heading = document.getElementById('upgradeTitle');
-    if (heading) heading.textContent = '战后政策：继续深耕，或转投另一流派';
+    if (heading) heading.textContent = headingText ?? '战后政策：三选一（继续深耕，或转投另一流派）';
     for (const policy of picks) {
       const button = document.createElement('button');
       button.dataset.branch = policy.branch;

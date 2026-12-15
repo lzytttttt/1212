@@ -1,5 +1,7 @@
 node_modules
 dist
+.tools-dist
+sim-out.txt
 .DS_Store
 *.local
 .tmp

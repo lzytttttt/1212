@@ -1,8 +1,8 @@
 import type { TelegramEventDef } from './schemas';
 
 /**
- * 战中「急电抉择」事件库（docs/v0.1/03_GAMEPLAY_DEPTH_DESIGN.md §4）。
- * 顶部电报条不强制暂停战斗，10 秒内二选一；正负收益全部数据化。
+ * 战中「急电抉择」事件库（docs/v0.3/01-gameplay-iteration-spec.md §2.4）。
+ * 顶部电报条不强制暂停战斗，10 秒（舆论 T2 +5 秒）内二选一；正负收益全部数据化。
  */
 
 export const TELEGRAM_TIME_LIMIT = 10;
@@ -26,9 +26,9 @@ export const TELEGRAM_EVENTS: Record<string, TelegramEventDef> = {
         key: 'B',
         label: '截留国防部经费',
         effects: [
-          { resource: 120, enemySpawnRate: 0.85 },
+          { resource: 120, enemySpawnBoost: { seconds: 25, mult: 0.85 } },
           { morale: -5 },
-          { toast: '截留经费 +120 政治资金，但敌军增援加快 15%', sfx: 'cheer' }
+          { toast: '截留经费 +120 政治资金，但接下来 25 秒敌军增援加快 15%', sfx: 'cheer' }
         ]
       }
     ]
@@ -79,7 +79,62 @@ export const TELEGRAM_EVENTS: Record<string, TelegramEventDef> = {
         effects: [
           { airdrops: [{ unitId: 'airborne1', count: 2 }], bossEnrage: true },
           { morale: 2 },
-          { toast: '先斩后奏：2 名空输旅空降，但敌方 Boss 立刻进入狂怒', sfx: 'warning' }
+          {
+            toast: '先斩后奏：2 名空输旅空降；当前 Boss 立刻狂怒（若尚未登场，则下一名 Boss 登场即狂怒）',
+            sfx: 'warning'
+          }
+        ]
+      }
+    ]
+  },
+  press_conference: {
+    id: 'press_conference',
+    title: '光化门记者招待会',
+    text: '中外记者围住发言人：是直播强硬讲话，还是把记者请出场外？',
+    choices: [
+      {
+        key: 'A',
+        label: '电视直播讲话',
+        effects: [
+          { enemyAttackSlow: { seconds: 8, mult: 0.85 }, paperBurst: true },
+          { commandPoints: 1 },
+          { morale: 10 },
+          { toast: '电视讲话：军心 +10、指挥点 +1，敌军攻速 -15%（8 秒）', sfx: 'phoneRing' }
+        ]
+      },
+      {
+        key: 'B',
+        label: '清场封锁消息',
+        effects: [
+          { resource: 90, enemySpawnBoost: { seconds: 25, mult: 0.85 } },
+          { morale: -8 },
+          { toast: '清场封锁：+90 资金，但军心 -8，接下来 25 秒敌军增援加快 15%', sfx: 'warning' }
+        ]
+      }
+    ]
+  },
+  airborne_petition: {
+    id: 'airborne_petition',
+    title: '空输旅请战书',
+    text: '空输旅长把请战书拍在桌上：批准夜间出击，还是保存实力？',
+    choices: [
+      {
+        key: 'A',
+        label: '批准空投突击',
+        effects: [
+          { airdrops: [{ unitId: 'airborne1', count: 1 }] },
+          { commandPoints: 1 },
+          { morale: 3 },
+          { toast: '空输突击队空降支援！指挥点 +1', sfx: 'cheer' }
+        ]
+      },
+      {
+        key: 'B',
+        label: '按兵不动',
+        effects: [
+          { resource: 60 },
+          { morale: -4 },
+          { toast: '按兵不动：暂缓出击，获得 +60 政治资金，军心 -4' }
         ]
       }
     ]
@@ -102,9 +157,9 @@ export const TELEGRAM_EVENTS: Record<string, TelegramEventDef> = {
         key: 'B',
         label: '截留国防部经费',
         effects: [
-          { resource: 120, enemySpawnRate: 0.85 },
+          { resource: 120, enemySpawnBoost: { seconds: 25, mult: 0.85 } },
           { morale: -5 },
-          { toast: '截留经费 +120 政治资金，但叛军增援加快 15%', sfx: 'cheer' }
+          { toast: '截留经费 +120 政治资金，但接下来 25 秒叛军增援加快 15%', sfx: 'cheer' }
         ]
       }
     ]
@@ -155,7 +210,62 @@ export const TELEGRAM_EVENTS: Record<string, TelegramEventDef> = {
         effects: [
           { airdrops: [{ unitId: 'def_swc', count: 2 }], bossEnrage: true },
           { morale: 2 },
-          { toast: '先斩后奏：2 名忠义特战兵驰援，但叛军 Boss 立刻进入狂怒', sfx: 'warning' }
+          {
+            toast: '先斩后奏：2 名忠义特战兵驰援；当前 Boss 立刻狂怒（若尚未登场，则下一名 Boss 登场即狂怒）',
+            sfx: 'warning'
+          }
+        ]
+      }
+    ]
+  },
+  defense_press_conference: {
+    id: 'defense_press_conference',
+    title: '光化门记者招待会',
+    text: '记者围住首都警备司令部发言人：是直播揭露叛军，还是清场封锁消息？',
+    choices: [
+      {
+        key: 'A',
+        label: '电视直播讲话',
+        effects: [
+          { enemyAttackSlow: { seconds: 8, mult: 0.85 }, paperBurst: true },
+          { commandPoints: 1 },
+          { morale: 10 },
+          { toast: '电视讲话：军心 +10、指挥点 +1，叛军攻速 -15%（8 秒）', sfx: 'phoneRing' }
+        ]
+      },
+      {
+        key: 'B',
+        label: '清场封锁消息',
+        effects: [
+          { resource: 90, enemySpawnBoost: { seconds: 25, mult: 0.85 } },
+          { morale: -8 },
+          { toast: '清场封锁：+90 资金，但军心 -8，接下来 25 秒叛军增援加快 15%', sfx: 'warning' }
+        ]
+      }
+    ]
+  },
+  defense_airborne_petition: {
+    id: 'defense_airborne_petition',
+    title: '空输旅请战书',
+    text: '忠义特战兵把请战书拍在桌上：批准夜间出击，还是保存实力？',
+    choices: [
+      {
+        key: 'A',
+        label: '批准出击',
+        effects: [
+          { airdrops: [{ unitId: 'def_swc', count: 1 }] },
+          { commandPoints: 1 },
+          { morale: 3 },
+          { toast: '忠义特战兵驰援前线！指挥点 +1', sfx: 'cheer' }
+        ]
+      },
+      {
+        key: 'B',
+        label: '按兵不动',
+        effects: [
+          { resource: 60 },
+          { morale: -4 },
+          { toast: '按兵不动：暂缓出击，获得 +60 政治资金，军心 -4' }
         ]
       }
     ]

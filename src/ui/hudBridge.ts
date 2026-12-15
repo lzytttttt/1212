@@ -2,9 +2,11 @@ import { drawSkillIcon, drawUnitIcon } from '../art/spritePainter';
 import { drawPixelPortrait, type PortraitId } from '../art/portraitPainter';
 import type { Roster } from '../data/units';
 import type { DeployLane, SkillId, StageDef } from '../data/schemas';
-import { DEPLOY_TUNING, MORALE_TUNING, STARTING_RESOURCE } from '../data/tuning';
+import { COMMAND_TUNING, DEPLOY_TUNING, MORALE_TUNING, STARTING_RESOURCE } from '../data/tuning';
+import { policySummary } from '../data/policies';
+import { getModifier, modifierSummary } from '../data/modifiers';
 import type { Battle } from '../engine/world';
-import { currentIncome, surviveRemaining, unitCost } from '../engine/world';
+import { currentIncome, isBarricadeUnderFire, surviveRemaining, unitCost } from '../engine/world';
 
 export interface HudHandlers {
   onDeploy: (unitId: string) => void;
@@ -41,6 +43,13 @@ const LANE_LABEL: Record<string, string> = {
   lower: '下·侧翼'
 };
 
+const INTEL_LANE_LABEL: Record<string, string> = {
+  upper: '上道',
+  center: '中道',
+  lower: '下道',
+  any: '任意道'
+};
+
 function byId<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }
@@ -54,6 +63,7 @@ export class HudBridge {
   private readonly skillCards = new Map<SkillId, SkillCard>();
   private toastTimer = 0;
   private bubbleTimers: Record<'left' | 'right', number> = { left: 0, right: 0 };
+  private aimingSkill: SkillId | null = null;
 
   constructor(private readonly handlers: HudHandlers) {
     this.unitGrid = byId('unitGrid');
@@ -121,10 +131,14 @@ export class HudBridge {
       for (const skill of roster.skills) {
         const button = document.createElement('button');
         button.className = 'control-card skill-card';
+        const cost = COMMAND_TUNING.costs[skill.id];
         button.setAttribute('aria-label', `发动技能${skill.name}`);
-        button.title = `${skill.name} · ${skill.desc} · 冷却 ${skill.cooldown}s`;
+        button.title = `${skill.name} · ${skill.desc} · 冷却 ${skill.cooldown}s · 消耗 ${cost} 指挥点`;
         const kbd = document.createElement('kbd');
         kbd.textContent = skill.key;
+        const costTag = document.createElement('i');
+        costTag.className = 'skill-cost';
+        costTag.textContent = `◆${cost}`;
         const canvas = document.createElement('canvas');
         canvas.width = 16;
         canvas.height = 16;
@@ -135,7 +149,7 @@ export class HudBridge {
         desc.textContent = skill.desc;
         const cooldown = document.createElement('i');
         cooldown.className = 'cooldown hidden';
-        button.append(kbd, canvas, name, desc, cooldown);
+        button.append(kbd, costTag, canvas, name, desc, cooldown);
         button.addEventListener('click', () => this.handlers.onCast(skill.id));
         this.skillGrid?.append(button);
         drawSkillIcon(canvas, skill.key);
@@ -156,7 +170,9 @@ export class HudBridge {
     const boss = byId('hudRightName');
     if (boss) boss.textContent = stage.bossLabel;
     const leftName = byId('hudLeftName');
-    if (leftName) leftName.textContent = stage.mode === 'defend' ? '张泰玩' : '全斗焕';
+    if (leftName) {
+      leftName.textContent = stage.mode === 'defend' && !stage.endless ? '张泰玩' : '全斗焕';
+    }
     const caption = byId('sceneCaption');
     if (caption) caption.textContent = stage.sceneName;
     const shotTime = byId('shotTime');
@@ -218,6 +234,9 @@ export class HudBridge {
     this.updateTroopCapacity(battle);
     this.updateLanePicker(battle);
     this.updateDefenseStrip(battle);
+    this.updateCommand(battle);
+    this.updateIntel(battle);
+    this.updateBuild(battle);
 
     const stanceBtn = byId<HTMLButtonElement>('stanceBtn');
     if (stanceBtn && state) {
@@ -234,10 +253,17 @@ export class HudBridge {
       const defend = state?.stage.mode === 'defend';
       holdClock.classList.toggle('hidden', !defend);
       if (defend && state) {
-        const remain = surviveRemaining(state);
-        holdText.textContent = `${String(Math.floor(remain / 60)).padStart(2, '0')}:${String(
-          Math.floor(remain % 60)
-        ).padStart(2, '0')}`;
+        if (state.endless) {
+          const next = Math.max(0, Math.ceil(state.endless.nextWaveTimer));
+          holdText.textContent = state.endless.policyPromptPending
+            ? `第 ${state.endless.wave} 波 · 选政策`
+            : `第 ${state.endless.wave + 1} 波 · ${next}s`;
+        } else {
+          const remain = surviveRemaining(state);
+          holdText.textContent = `${String(Math.floor(remain / 60)).padStart(2, '0')}:${String(
+            Math.floor(remain % 60)
+          ).padStart(2, '0')}`;
+        }
       }
     }
 
@@ -281,13 +307,17 @@ export class HudBridge {
       const card = this.skillCards.get(skill.id);
       if (!card) continue;
       const cd = state.skillCooldowns[skill.id];
+      const cost = COMMAND_TUNING.costs[skill.id];
+      const insufficient = state.commandPoints < cost;
+      card.button.classList.toggle('insufficient', cd <= 0 && insufficient);
+      card.button.classList.toggle('aiming', this.aimingSkill === skill.id);
       if (cd > 0) {
         card.cooldown.classList.remove('hidden');
         card.cooldown.textContent = `${Math.ceil(cd)}s`;
         card.button.disabled = true;
       } else {
         card.cooldown.classList.add('hidden');
-        card.button.disabled = !state.running || state.paused;
+        card.button.disabled = !state.running || state.paused || insufficient;
       }
     }
 
@@ -356,15 +386,17 @@ export class HudBridge {
     strip.classList.toggle('hidden', !barricade);
     if (!state || !barricade) return;
     const ratio = Math.ceil((barricade.hp / Math.max(1, barricade.maxHp)) * 100);
+    const underFire = isBarricadeUnderFire(state);
     text.textContent = barricade.broken ? '路障 已破' : `路障 ${ratio}%`;
     text.className = barricade.broken || ratio < 30 ? 'owner-enemy' : ratio < 65 ? 'owner-neutral' : 'owner-player';
-    repair.disabled =
-      state.paused ||
-      !state.running ||
-      barricade.repairCd > 0 ||
-      (!barricade.broken && barricade.hp >= barricade.maxHp);
-    repair.textContent =
-      barricade.repairCd > 0 ? `抢修 ${Math.ceil(barricade.repairCd)}s` : 'F 抢修';
+    const full = !barricade.broken && barricade.hp >= barricade.maxHp;
+    repair.disabled = state.paused || !state.running || barricade.repairCd > 0 || full || underFire;
+    if (barricade.repairCd > 0) repair.textContent = `抢修 ${Math.ceil(barricade.repairCd)}s`;
+    else if (underFire && !full) repair.textContent = '压制中';
+    else repair.textContent = 'F 抢修';
+    repair.title = underFire && !full
+      ? `路障正遭受火力压制（${barricade.lastHitTimer.toFixed(1)}s），暂时无法抢修`
+      : 'F：消耗政治资金抢修路障；路障受击后 2.5 秒内无法抢修';
     const window = state.counterWindow;
     if (!window) {
       counter.classList.add('hidden');
@@ -372,12 +404,95 @@ export class HudBridge {
     }
     counter.classList.remove('hidden');
     if (window.active) {
-      counter.textContent = `反攻窗口 ${Math.ceil(window.timer)}s`;
+      const jammer =
+        window.jammerUid !== null
+          ? state.units.find((u) => u.uid === window.jammerUid && u.hp > 0) ?? null
+          : null;
+      counter.textContent = jammer
+        ? `反攻 ${Math.ceil(window.timer)}s · 干扰车 ${Math.ceil(jammer.hp)}/${window.jammerMaxHp}`
+        : `反攻窗口 ${Math.ceil(window.timer)}s`;
       counter.className = 'counter-active';
     } else {
       const wait = Math.max(0, Math.ceil(window.nextAt - state.stageTime));
       counter.textContent = `下次反攻 ${wait}s`;
       counter.className = 'counter-wait';
+    }
+  }
+
+  private updateCommand(battle: Battle | null): void {
+    const box = byId('commandBox');
+    const pips = byId('commandPips');
+    const text = byId('commandText');
+    if (!box || !pips || !text) return;
+    const state = battle?.state;
+    if (!state) {
+      pips.textContent = '◆◆◇◇◇';
+      text.textContent = `${COMMAND_TUNING.initial}/${COMMAND_TUNING.max}`;
+      box.classList.remove('empty');
+      return;
+    }
+    const cur = state.commandPoints;
+    const max = state.maxCommandPoints;
+    pips.textContent = `${'◆'.repeat(cur)}${'◇'.repeat(Math.max(0, max - cur))}`;
+    text.textContent = `${cur}/${max}`;
+    box.classList.toggle('empty', cur === 0);
+  }
+
+  private updateIntel(battle: Battle | null): void {
+    const strip = byId('intelStrip');
+    const text = byId('intelText');
+    if (!strip || !text) return;
+    const state = battle?.state;
+    if (!state) {
+      strip.classList.add('hidden');
+      return;
+    }
+    const parts: string[] = [];
+    const intel = state.waveIntel;
+    if (intel && intel.timer <= intel.maxTimer + 0.05) {
+      parts.push(
+        `${INTEL_LANE_LABEL[intel.lane] ?? intel.lane} · ${intel.name} ${Math.max(0, intel.timer).toFixed(1)}s${
+          intel.adaptive ? ' · 针对部署' : ''
+        }`
+      );
+    }
+    if (state.enemySpawnBoostTimer > 0) {
+      const pct = Math.round((1 - state.enemySpawnBoostMult) * 100);
+      parts.push(`增援 +${Math.max(0, pct)}% ${Math.ceil(state.enemySpawnBoostTimer)}s`);
+    }
+    strip.classList.toggle('hidden', parts.length === 0);
+    strip.classList.toggle('adaptive', Boolean(intel?.adaptive));
+    strip.classList.toggle('boost', state.enemySpawnBoostTimer > 0);
+    text.textContent = parts.length > 0 ? parts.join(' ｜ ') : '—';
+  }
+
+  private updateBuild(battle: Battle | null): void {
+    const build = byId('buildStrip');
+    const chip = byId('modifierChip');
+    const state = battle?.state;
+    if (build) {
+      build.textContent = `构筑：${state ? policySummary(state.bonus) : '尚未选择政策'}`;
+    }
+    if (chip) {
+      const ids = state?.activeModifiers ?? [];
+      chip.classList.toggle('hidden', ids.length === 0);
+      if (ids.length > 0) {
+        chip.textContent = `变体：${modifierSummary(ids)}`;
+        chip.title = ids
+          .map((id) => {
+            const def = getModifier(id);
+            return def ? `${def.name}：${def.desc}` : id;
+          })
+          .join('\n');
+      }
+    }
+  }
+
+  /** v0.3：E/R 瞄准时高亮对应技能卡 */
+  setAiming(skillId: SkillId | null): void {
+    this.aimingSkill = skillId;
+    for (const [id, card] of this.skillCards) {
+      card.button.classList.toggle('aiming', id === skillId);
     }
   }
 

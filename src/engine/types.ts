@@ -62,6 +62,7 @@ export interface Unit {
   isHero: boolean;
   isBoss: boolean;
   isJang: boolean;
+  isJammer: boolean;
   phase2: boolean;
   enraged: boolean;
   slowOnHit: number;
@@ -240,8 +241,10 @@ export interface RunStats {
   enemyKills: number;
   totalLosses: number;
   totalKills: number;
-  /** 二周目守城反攻窗口成功次数 */
+  /** 二周目守城反攻窗口（击毁干扰车）成功次数 */
   counterAttacks: number;
+  /** v0.3 守城击毁敌方前进指挥所次数 */
+  outpostsDestroyed: number;
 }
 
 export interface BarricadeState {
@@ -249,6 +252,8 @@ export interface BarricadeState {
   maxHp: number;
   broken: boolean;
   repairCd: number;
+  /** v0.3：最近一次受击后的压制倒计时（秒），> 0 时无法抢修 */
+  lastHitTimer: number;
 }
 
 export interface CounterWindowState {
@@ -256,6 +261,9 @@ export interface CounterWindowState {
   timer: number;
   nextAt: number;
   claimed: number;
+  /** v0.3：当前反攻目标通讯干扰车 uid */
+  jammerUid: number | null;
+  jammerMaxHp: number;
 }
 
 export interface TutorialState {
@@ -263,6 +271,41 @@ export interface TutorialState {
   coverShown: boolean;
   tankShown: boolean;
   telegramShown: boolean;
+  /** v0.3 守城微引导 */
+  defenseEnabled: boolean;
+  repairTipShown: boolean;
+  windowTipShown: boolean;
+}
+
+/** v0.3：下一只敌方单位的预告 */
+export interface WaveIntel {
+  unitId: string;
+  name: string;
+  lane: LanePreference;
+  adaptive: boolean;
+  timer: number;
+  maxTimer: number;
+}
+
+/** v0.3：关卡变体 / 无尽变体汇总倍率（默认全 1） */
+export interface RunMods {
+  incomeMult: number;
+  enemySpeedMult: number;
+  enemyAttackMult: number;
+  enemyHpMult: number;
+  enemyDmgMult: number;
+  playerCdMult: number;
+  enemySpawnIntervalMult: number;
+}
+
+/** v0.3：无尽模式运行时状态 */
+export interface EndlessState {
+  wave: number;
+  nextWaveTimer: number;
+  policyPromptPending: boolean;
+  appliedMutators: string[];
+  pendingWave: string[] | null;
+  pendingBoss: string | null;
 }
 
 export interface GameState {
@@ -309,6 +352,11 @@ export interface GameState {
   skillCooldowns: Record<SkillId, number>;
   buffs: SkillBuffs;
   bonus: BonusState;
+  /** v0.3：共享指挥点 */
+  commandPoints: number;
+  maxCommandPoints: number;
+  commandRegenTimer: number;
+  killPointCounter: number;
   director: DirectorState;
   screenShake: number;
   redFlash: number;
@@ -317,7 +365,9 @@ export interface GameState {
   enemyAttackMult: number;
   incomePenaltyTimer: number;
   incomePenaltyMult: number;
-  enemySpawnRate: number;
+  /** v0.3：急电限时增援加速 */
+  enemySpawnBoostTimer: number;
+  enemySpawnBoostMult: number;
   enemySpawnTimer: number;
   bossQuoteTimer: number;
   ministerX: number;
@@ -343,6 +393,15 @@ export interface GameState {
   counterWindow: CounterWindowState | null;
   /** 反攻夺回中场要害后削减的坚守秒数 */
   holdReduction: number;
+  /** v0.3：守城敌方指挥前哨已被摧毁 */
+  outpostDestroyed: boolean;
+  /** v0.3：下一只敌方单位预告 */
+  waveIntel: WaveIntel | null;
+  /** v0.3：关卡/环境变体汇总倍率与生效列表 */
+  mods: RunMods;
+  activeModifiers: string[];
+  /** v0.3：无尽模式状态（非无尽为 null） */
+  endless: EndlessState | null;
   tutorial: TutorialState;
   /** 首次部署坦克后 3 秒的掩护弧高亮 */
   tutorialTankFlash: number;

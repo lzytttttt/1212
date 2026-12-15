@@ -110,7 +110,7 @@ export const COUP_STAGES: readonly StageDef[] = [
     ],
     waves: [
       { fromSec: 0, interval: 3.4, pool: ['guard', 'mp_white', 'mp_white'] },
-      { fromSec: 32, interval: 3.0, pool: ['mp_white', 'mp_white', 'enemy_apc'] }
+      { fromSec: 32, interval: 3.0, pool: ['mp_white', 'mp_white', 'enemy_apc', 'enemy_mortar'] }
     ],
     introDialogue: [
       {
@@ -177,7 +177,13 @@ export const COUP_STAGES: readonly StageDef[] = [
         ]
       }
     ],
-    telegramPool: ['minister_missing', 'banquet_feast', 'president_delay']
+    telegramPool: [
+      'minister_missing',
+      'banquet_feast',
+      'president_delay',
+      'press_conference',
+      'airborne_petition'
+    ]
   },
   {
     id: 'coup-03',
@@ -202,7 +208,7 @@ export const COUP_STAGES: readonly StageDef[] = [
     ],
     waves: [
       { fromSec: 0, interval: 3.3, pool: ['mp_white', 'swc_elite', 'swc_elite'] },
-      { fromSec: 38, interval: 2.9, pool: ['swc_elite', 'mp_white', 'enemy_apc'] }
+      { fromSec: 38, interval: 2.9, pool: ['swc_elite', 'mp_white', 'enemy_apc', 'enemy_mortar'] }
     ],
     introDialogue: [
       {
@@ -296,7 +302,13 @@ export const COUP_STAGES: readonly StageDef[] = [
         ]
       }
     ],
-    telegramPool: ['minister_missing', 'banquet_feast', 'president_delay']
+    telegramPool: [
+      'minister_missing',
+      'banquet_feast',
+      'president_delay',
+      'press_conference',
+      'airborne_petition'
+    ]
   },
   {
     id: 'coup-04',
@@ -320,8 +332,8 @@ export const COUP_STAGES: readonly StageDef[] = [
       { x: 430, w: 50 }
     ],
     waves: [
-      { fromSec: 0, interval: 3.4, pool: ['mp_white', 'swc_elite', 'enemy_apc'] },
-      { fromSec: 45, interval: 3.0, pool: ['swc_elite', 'enemy_apc', 'mp_white'] }
+      { fromSec: 0, interval: 3.4, pool: ['mp_white', 'swc_elite', 'enemy_apc', 'enemy_mortar'] },
+      { fromSec: 45, interval: 3.0, pool: ['swc_elite', 'enemy_apc', 'mp_white', 'enemy_mortar'] }
     ],
     introDialogue: [
       {
@@ -426,7 +438,266 @@ export const COUP_STAGES: readonly StageDef[] = [
         ]
       }
     ],
-    telegramPool: ['minister_missing', 'banquet_feast', 'president_delay']
+    telegramPool: [
+      'minister_missing',
+      'banquet_feast',
+      'president_delay',
+      'press_conference',
+      'airborne_petition'
+    ]
+  },
+  {
+    id: 'coup-05',
+    order: 5,
+    title: '第五关：汉江大桥封锁战',
+    sceneName: '汉江大桥',
+    clock: '03:20',
+    paletteIndex: 1,
+    mode: 'assault',
+    playerBaseName: '保安司汉江北岸阵地',
+    playerBaseHp: 1900,
+    enemyBase: { name: '汉江桥头堡', hp: 15500 },
+    bossPortrait: 'kim_or',
+    bossLabel: '汉江守备队',
+    bossQuotes: ['桥面已经封死，看你们怎么过江！', '装甲指挥车顶上桥头！', '把叛军赶回北岸去！'],
+    objective: { name: '汉江桥头通信站', spriteKey: 'radio_truck', incomeBonus: 12, cdSpeedBonus: 0.1 },
+    coverZones: [
+      { x: 24, w: 36 },
+      { x: 132, w: 28 },
+      { x: 236, w: 32 },
+      { x: 336, w: 30 },
+      { x: 438, w: 44 }
+    ],
+    waves: [
+      { fromSec: 0, interval: 3.4, pool: ['guard', 'mp_white', 'swc_elite'] },
+      { fromSec: 36, interval: 3.0, pool: ['swc_elite', 'mp_white', 'enemy_apc', 'enemy_mortar'] },
+      { fromSec: 82, interval: 2.7, pool: ['enemy_apc', 'swc_elite', 'enemy_mortar', 'mp_white'] }
+    ],
+    introDialogue: [
+      {
+        speaker: '全斗焕',
+        portrait: 'chun',
+        tag: '1979.12.13 03:20 · 汉江北岸',
+        text: '景福宫已经拿下，可汉江桥头还有一支守备队封死了桥面！装甲指挥车就堵在桥心，拿下桥头堡，天亮前就能收工。'
+      },
+      {
+        speaker: '卢泰愚',
+        portrait: 'roh',
+        tag: '1979.12.13 03:22 · 白马部队后方',
+        text: '老全，桥面窄，他们的迫击炮和装甲车配合得很紧，别让步兵在桥头挤成一团！'
+      },
+      {
+        speaker: '金五郎',
+        portrait: 'kim_or',
+        tag: '1979.12.13 03:25 · 汉江桥头',
+        text: '桥头堡在我在！装甲指挥车，给我顶住桥心！'
+      }
+    ],
+    scriptedEvents: [
+      {
+        id: 'bridge-boss',
+        trigger: { kind: 'enemyBaseHpRatio', ratio: 0.78, fallbackSeconds: 24 },
+        once: true,
+        timeline: [
+          {
+            at: 0,
+            action: {
+              type: 'subtitle',
+              speaker: '汉城实况',
+              text: '【实况快讯】汉江守备队装甲指挥车驶上桥心，封锁桥面！',
+              duration: 3.5
+            }
+          },
+          { at: 0.1, action: { type: 'bossWarning', text: '汉江守备队·装甲指挥车 顶上桥头！' } },
+          { at: 0.3, action: { type: 'spawnUnit', unitId: 'boss_bridge' } },
+          { at: 0.4, action: { type: 'spawnUnit', unitId: 'enemy_mortar', count: 2 } },
+          { at: 0.5, action: { type: 'speak', side: 'right', text: '桥面已经封死，看你们怎么过江！' } }
+        ]
+      },
+      {
+        id: 'bridge-barrage',
+        trigger: { kind: 'enemyBaseHpRatio', ratio: 0.5, fallbackSeconds: 78 },
+        once: true,
+        timeline: [
+          { at: 0, action: { type: 'toast', text: '守备队迫击炮群开始覆盖桥面！注意炮击预警圈！' } },
+          {
+            at: 0.2,
+            action: {
+              type: 'artilleryWarning',
+              xs: [200, 260, 320, 380],
+              delay: 0.95,
+              stagger: 0.22,
+              dmg: 72,
+              team: 'enemy',
+              splash: 34,
+              bigCrater: true
+            }
+          },
+          { at: 0.3, action: { type: 'speak', side: 'right', text: '把叛军赶回北岸去！' } }
+        ]
+      },
+      {
+        id: 'bridge-flank',
+        trigger: { kind: 'time', seconds: 52 },
+        once: true,
+        timeline: [
+          { at: 0, action: { type: 'toast', text: '守备队特战兵从下车道侧翼反扑！' } },
+          { at: 0.2, action: { type: 'spawnUnit', unitId: 'swc_elite', count: 2 } }
+        ]
+      }
+    ],
+    telegramPool: [
+      'minister_missing',
+      'banquet_feast',
+      'president_delay',
+      'press_conference',
+      'airborne_petition'
+    ]
+  },
+  {
+    id: 'coup-06',
+    order: 6,
+    title: '第六关：中央厅最终对峙',
+    sceneName: '中央厅',
+    clock: '04:40',
+    paletteIndex: 3,
+    mode: 'assault',
+    playerBaseName: '保安司光化门集结地',
+    playerBaseHp: 2000,
+    enemyBase: { name: '中央厅最后防线', hp: 16500 },
+    bossPortrait: 'jang',
+    bossLabel: '张泰玩·最后决战',
+    bossQuotes: ['中央厅还在我们手里！', '粉碎叛军号，最后一次冲锋！', '就算只剩我一个，也要守住这里！'],
+    objective: { name: '中央厅广播车', spriteKey: 'broadcast_truck', incomeBonus: 13, cdSpeedBonus: 0.12 },
+    coverZones: [
+      { x: 22, w: 40 },
+      { x: 150, w: 46 },
+      { x: 286, w: 40 },
+      { x: 410, w: 54 }
+    ],
+    waves: [
+      { fromSec: 0, interval: 3.3, pool: ['mp_white', 'swc_elite', 'enemy_apc', 'enemy_mortar'] },
+      { fromSec: 42, interval: 3.0, pool: ['swc_elite', 'enemy_apc', 'enemy_mortar', 'mp_white'] },
+      { fromSec: 88, interval: 2.7, pool: ['enemy_apc', 'enemy_mortar', 'swc_elite', 'guard'] }
+    ],
+    introDialogue: [
+      {
+        speaker: '张泰玩',
+        portrait: 'jang_rage',
+        tag: '1979.12.13 04:40 · 中央厅前',
+        text: '你们以为占了景福宫就结束了吗？中央厅还在我们手里！把剩下的炮弹都搬出来，粉碎叛军号，最后一次冲锋！'
+      },
+      {
+        speaker: '全斗焕',
+        portrait: 'chun',
+        tag: '1979.12.13 04:42 · 光化门集结地',
+        text: '（额头反光照亮整条公路）张司令官，天快亮了。全军听令，拿下中央厅，让历史翻到下一页！忠！诚！'
+      }
+    ],
+    scriptedEvents: [
+      {
+        id: 'final-boss',
+        trigger: { kind: 'enemyBaseHpRatio', ratio: 0.82, fallbackSeconds: 22 },
+        once: true,
+        timeline: [
+          {
+            at: 0,
+            action: {
+              type: 'cutIn',
+              side: 'right',
+              portrait: 'jang',
+              title: '张泰玩',
+              text: '中央厅还在我们手里！',
+              duration: 1.5
+            }
+          },
+          {
+            at: 0.15,
+            action: {
+              type: 'subtitle',
+              speaker: '汉城实况',
+              text: '【实况快讯】张泰玩亲率最后的卫队与“粉碎叛军号”冲出中央厅！',
+              duration: 3.8
+            }
+          },
+          { at: 0.3, action: { type: 'bossWarning', text: '张泰玩·中央厅决战 亲自出击！' } },
+          { at: 0.45, action: { type: 'spawnUnit', unitId: 'boss_jang_final' } },
+          { at: 0.55, action: { type: 'spawnUnit', unitId: 'enemy_mortar', count: 2 } },
+          { at: 0.65, action: { type: 'speak', side: 'right', text: '粉碎叛军号，最后一次冲锋！' } }
+        ]
+      },
+      {
+        id: 'final-enrage',
+        trigger: { kind: 'bossHpRatio', bossId: 'boss_jang_final', ratio: 0.4 },
+        once: true,
+        timeline: [
+          { at: 0, action: { type: 'bossEnrage' } },
+          {
+            at: 0.05,
+            action: {
+              type: 'cutIn',
+              side: 'right',
+              portrait: 'jang_rage',
+              title: '张泰玩（红温）',
+              text: '全炮兵齐射！守住中央厅！',
+              duration: 1.6
+            }
+          },
+          {
+            at: 0.15,
+            action: {
+              type: 'subtitle',
+              speaker: '汉城实况',
+              text: '【实况快讯】张泰玩红温暴走！中央厅卫队发动最后的炮火齐射！',
+              duration: 3.4
+            }
+          },
+          { at: 0.25, action: { type: 'bossWarning', text: '张泰玩【红温暴走】！中央厅炮火覆盖！' } },
+          {
+            at: 0.35,
+            action: {
+              type: 'artilleryWarning',
+              xs: [100, 170, 240, 310, 380],
+              delay: 1.0,
+              stagger: 0.2,
+              dmg: 70,
+              team: 'enemy',
+              splash: 34,
+              bigCrater: true
+            }
+          }
+        ]
+      },
+      {
+        id: 'final-last-stand',
+        trigger: { kind: 'enemyBaseHpRatio', ratio: 0.25, fallbackSeconds: 150 },
+        once: true,
+        timeline: [
+          { at: 0, action: { type: 'toast', text: '中央厅卫队开始焚烧文件，准备最后死守！' } },
+          {
+            at: 0.1,
+            action: {
+              type: 'artilleryWarning',
+              xs: [140, 210, 280],
+              delay: 1.1,
+              stagger: 0.25,
+              dmg: 64,
+              team: 'enemy',
+              splash: 32,
+              bigCrater: true
+            }
+          },
+          { at: 0.2, action: { type: 'speak', side: 'right', text: '就算只剩我一个，也要守住这里！' } }
+        ]
+      }
+    ],
+    telegramPool: [
+      'minister_missing',
+      'banquet_feast',
+      'president_delay',
+      'press_conference',
+      'airborne_petition'
+    ]
   }
 ];
 
@@ -464,7 +735,15 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
       { unitId: 'def_mp', x: 96 }
     ],
     barricade: { x: 200, hp: 1200, repairCost: 70, repairRatio: 0.32, rebuildHpRatio: 0.4 },
-    counterAttack: { firstAt: 40, interval: 40, windowSeconds: 12, holdCutSeconds: 15 },
+    counterAttack: {
+      firstAt: 40,
+      interval: 40,
+      windowSeconds: 12,
+      holdCutSeconds: 15,
+      jammerUnitId: 'jammer_van',
+      jammerX: 350,
+      jammerHp: 520
+    },
     introDialogue: [
       {
         speaker: '张泰玩',
@@ -559,7 +838,15 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
       { unitId: 'def_mortar', x: 42 }
     ],
     barricade: { x: 210, hp: 1400, repairCost: 80, repairRatio: 0.3, rebuildHpRatio: 0.38 },
-    counterAttack: { firstAt: 40, interval: 40, windowSeconds: 12, holdCutSeconds: 15 },
+    counterAttack: {
+      firstAt: 40,
+      interval: 40,
+      windowSeconds: 12,
+      holdCutSeconds: 15,
+      jammerUnitId: 'jammer_van',
+      jammerX: 350,
+      jammerHp: 580
+    },
     introDialogue: [
       {
         speaker: '张泰玩',
@@ -642,7 +929,13 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
         ]
       }
     ],
-    telegramPool: ['defense_minister_missing', 'defense_banquet_feast', 'defense_president_delay']
+    telegramPool: [
+      'defense_minister_missing',
+      'defense_banquet_feast',
+      'defense_president_delay',
+      'defense_press_conference',
+      'defense_airborne_petition'
+    ]
   },
   {
     id: 'defense-03',
@@ -678,7 +971,15 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
       { unitId: 'def_mortar', x: 44 }
     ],
     barricade: { x: 195, hp: 1500, repairCost: 80, repairRatio: 0.3, rebuildHpRatio: 0.38 },
-    counterAttack: { firstAt: 40, interval: 40, windowSeconds: 12, holdCutSeconds: 15 },
+    counterAttack: {
+      firstAt: 40,
+      interval: 40,
+      windowSeconds: 12,
+      holdCutSeconds: 15,
+      jammerUnitId: 'jammer_van',
+      jammerX: 350,
+      jammerHp: 640
+    },
     introDialogue: [
       {
         speaker: '郑柄宙',
@@ -751,7 +1052,13 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
         ]
       }
     ],
-    telegramPool: ['defense_minister_missing', 'defense_banquet_feast', 'defense_president_delay']
+    telegramPool: [
+      'defense_minister_missing',
+      'defense_banquet_feast',
+      'defense_president_delay',
+      'defense_press_conference',
+      'defense_airborne_petition'
+    ]
   },
   {
     id: 'defense-04',
@@ -791,7 +1098,15 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
       { unitId: 'def_mortar', x: 40 }
     ],
     barricade: { x: 185, hp: 1700, repairCost: 90, repairRatio: 0.28, rebuildHpRatio: 0.36 },
-    counterAttack: { firstAt: 40, interval: 40, windowSeconds: 12, holdCutSeconds: 15 },
+    counterAttack: {
+      firstAt: 40,
+      interval: 40,
+      windowSeconds: 12,
+      holdCutSeconds: 15,
+      jammerUnitId: 'jammer_van',
+      jammerX: 350,
+      jammerHp: 720
+    },
     introDialogue: [
       {
         speaker: '张泰玩',
@@ -886,7 +1201,13 @@ export const DEFENSE_STAGES: readonly StageDef[] = [
         ]
       }
     ],
-    telegramPool: ['defense_minister_missing', 'defense_banquet_feast', 'defense_president_delay']
+    telegramPool: [
+      'defense_minister_missing',
+      'defense_banquet_feast',
+      'defense_president_delay',
+      'defense_press_conference',
+      'defense_airborne_petition'
+    ]
   }
 ];
 

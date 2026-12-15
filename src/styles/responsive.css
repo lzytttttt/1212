@@ -94,7 +94,10 @@
   .lane-picker button { font-size: 9px; padding: 3px 4px; }
   .frontline { grid-column: 1 / -1; }
   .morale-track { width: 64px; }
-  .defense-strip { grid-column: 1 / -1; width: 100%; }
+  .defense-strip, .intel-strip, .build-strip, .modifier-chip { grid-column: 1 / -1; width: 100%; white-space: normal; }
+  .build-strip { border-left: 0; padding-left: 0; }
+  .skill-card .skill-cost { font-size: 7px; }
+  .aim-hint { font-size: 8px; padding: 2px 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ticker span { animation: none; }

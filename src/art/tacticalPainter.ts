@@ -42,6 +42,12 @@ export interface TacticalGroundState {
   lanePulse: number;
   screenRange: number;
   tankScreenFlash: number;
+  /** v0.3：当前关卡固守线 x（守城贴近路障） */
+  fortifyLineX: number;
+  /** v0.3：敌情预告车道标记 */
+  waveIntel: { lane: LanePreference; timer: number; maxTimer: number; adaptive: boolean } | null;
+  /** v0.3：反攻目标干扰车像素目标框 */
+  jammer: { x: number; y: number; hp: number; maxHp: number } | null;
 }
 
 function withAlpha(color: string, alpha: number): string {
@@ -143,7 +149,7 @@ export function drawGroundTactics(
       state.stanceTimer < fade
         ? 0.25 + (state.stanceTimer / fade) * 0.55
         : TACTICAL_TUNING.fortifyLineIdleAlpha;
-    const lineX = TACTICAL_TUNING.fortifyLineX;
+    const lineX = state.fortifyLineX;
     for (let y = 189; y <= 222; y += 3) {
       R(lineX, y, 1, 2, withAlpha(TACTICAL_TUNING.fortifyLineColor, alpha));
     }
@@ -164,6 +170,48 @@ export function drawGroundTactics(
       R(WORLD_W / 2 + offset, 190, 2, 1, '#a3c9b3');
       R(WORLD_W / 2 + offset, 218, 2, 1, '#a3c9b3');
     }
+  }
+
+  // 5b. v0.3 敌情预告：右缘对应车道脉冲括号/箭头
+  if (state.waveIntel) {
+    const pulse = Math.floor(state.tick / 7) % 2 === 0;
+    const lane = state.waveIntel.lane;
+    const lanes: Array<Exclude<LanePreference, 'any'>> =
+      lane === 'any' ? ['upper', 'center', 'lower'] : [lane];
+    for (const item of lanes) {
+      const [top, bottom] = laneRange(item);
+      const cy = Math.round((top + bottom) / 2) - 1;
+      const baseColor = state.waveIntel.adaptive ? p.snow : TACTICAL_TUNING.flankMarkColor;
+      R(WORLD_W - 4, top, 2, bottom - top + 1, withAlpha(baseColor, pulse ? 0.72 : 0.32));
+      R(WORLD_W - 10, cy - 1, 5, 3, withAlpha(baseColor, pulse ? 0.9 : 0.5));
+      R(WORLD_W - 16, cy, 4, 1, withAlpha(baseColor, pulse ? 0.75 : 0.35));
+      if (state.waveIntel.adaptive) {
+        R(WORLD_W - 13, cy - 4, 2, 2, p.snow);
+      }
+    }
+  }
+
+  // 5c. v0.3 反攻目标：通讯干扰车四角括号 + 顶部菱形标记
+  if (state.jammer) {
+    const jx = Math.round(state.jammer.x);
+    const jy = Math.round(state.jammer.y);
+    const blink = Math.floor(state.tick / 9) % 2 === 0;
+    const color = withAlpha(TACTICAL_TUNING.flankMarkColor, blink ? 0.95 : 0.55);
+    const left = jx - 17;
+    const right = jx + 16;
+    const topY = jy - 24;
+    const bottomY = jy + 3;
+    R(left, topY, 5, 1, color);
+    R(left, topY, 1, 5, color);
+    R(right - 4, topY, 5, 1, color);
+    R(right, topY, 1, 5, color);
+    R(left, bottomY, 5, 1, color);
+    R(left, bottomY - 4, 1, 5, color);
+    R(right - 4, bottomY, 5, 1, color);
+    R(right, bottomY - 4, 1, 5, color);
+    R(jx - 1, topY - 6, 3, 2, color);
+    R(jx - 2, topY - 4, 5, 1, color);
+    R(jx - 1, topY - 3, 3, 1, color);
   }
 
   // 6. 可抢修路障（路障本体横跨三车道，破损后散落）
@@ -247,12 +295,22 @@ export function drawProjectileWarnings(
   for (const projectile of projectiles) {
     if (projectile.life > FEEL_TUNING.mortarWarnSeconds) continue;
     const progress = 1 - Math.max(0, projectile.life) / FEEL_TUNING.mortarWarnSeconds;
-    const radius = 20 - progress * 14;
     const color = projectile.team === 'player' ? '#ffd891' : '#d69287';
-    pixelEllipse(projectile.targetX, projectile.targetY, radius, Math.max(2, radius * 0.3), color, true);
-    if (Math.floor(tick / 4) % 2 === 0) {
-      R(projectile.targetX - 1, projectile.targetY, 3, 1, color);
-      R(projectile.targetX, projectile.targetY - 1, 1, 3, color);
-    }
+    // v0.3：危险区横向半径 = 真实 splash，覆盖整条公路带；内圈收束表示落地倒计时
+    const rx = Math.max(8, projectile.splash);
+    const bandY = 206;
+    const breathe = Math.floor((tick + Math.round(projectile.targetX)) / 7) % 2 === 0;
+    pixelEllipse(
+      projectile.targetX,
+      bandY,
+      rx,
+      12,
+      withAlpha(color, breathe ? 0.5 : 0.28),
+      true
+    );
+    const inner = Math.max(2, rx * (1 - progress * 0.75));
+    pixelEllipse(projectile.targetX, bandY, inner, Math.max(2, inner * 0.26), color, false);
+    R(projectile.targetX - 1, bandY, 3, 1, color);
+    R(projectile.targetX, bandY - 1, 1, 3, color);
   }
 }
